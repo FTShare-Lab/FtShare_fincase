@@ -47,7 +47,6 @@ test('the official Pages package keeps case pages, the library catalog and the w
   }
   await assert.rejects(read('cases/etf-divergence/data.js'), { code: 'ENOENT' });
   await assert.rejects(read('cases/synthetic-csi300-vix-observation/index.html'), { code: 'ENOENT' });
-  assert.match(await read('vix/index.html'), /href="\/etf\/">ETF/);
   assert.match(await read('vix/index.html'), /\/api\/vix\/charts/);
   await assert.rejects(read('vix/data/view.json'), { code: 'ENOENT' });
   await assert.rejects(read('vix/data/board.json'), { code: 'ENOENT' });
@@ -55,18 +54,26 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
   assert.match(await read('contribute/index.html'), /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
+  const caseRoutes = ['/etf/', '/vix/', '/basis/', '/cases/etf-divergence/'];
+  const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
-    const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">(.+?)<\/nav>/)?.[1];
+    const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">([\s\S]+?)<\/nav>/)?.[1];
     assert.ok(nav);
-    assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/', '/etf/', '/vix/', '/basis/', '/create', '/contribute/']);
+    const menu = nav.match(/<details class="ft-case-menu">\s*<summary class="ft-case-trigger">案例库<\/summary>([\s\S]+?)<\/details>/);
+    assert.ok(menu);
+    assert.deepEqual(linkPaths(menu[1]), ['/#case-library', ...caseRoutes]);
+    assert.deepEqual(linkPaths(nav.replace(menu[0], '')), ['/create', '/contribute/']);
     assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
     assert.match(html, /href="\/library\/navigation.css"/);
+    assert.equal((html.match(/即刻体验 FtShare/g) ?? []).length, 1);
+    assert.match(html, /class="ft-nav-experience"[^>]*href="https:\/\/ftai\.chat\/ftshare\?/);
     if (active !== '/etf/' && active !== '/vix/') {
       assert.match(html, /data-ft-toggle="site" aria-controls="ft-site-links" aria-expanded="true"/);
     }
   }
-  for (const [file, active] of [['index.html', '/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
-    ['basis/index.html', '/basis/'], ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
+  for (const [file, active] of [['index.html', '/#case-library'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
+    ['basis/index.html', '/basis/'], ['cases/etf-divergence/index.html', '/cases/etf-divergence/'],
+    ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
   for (const file of ['etf/index.html', 'vix/index.html']) {
     const chartPage = await read(file);
     assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
@@ -101,7 +108,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const catalog = await worker.fetch(new Request(origin + '/api/cases'), { ASSETS: assets });
   const data = await catalog.json();
   assert.equal(data.repository, 'https://github.com/FTShare-Lab/FtShare_fincase');
-  assert.deepEqual(data.cases.map(item => item.entry), ['/etf/', '/vix/', '/basis/', '/cases/etf-divergence/']);
+  assert.deepEqual(data.cases.map(item => item.entry), caseRoutes);
   for (const entry of data.cases) {
     assert.ok(home.includes(`src="${entry.preview}"`));
     const image = await readFile(join(directory, entry.preview));

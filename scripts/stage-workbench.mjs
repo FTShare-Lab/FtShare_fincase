@@ -10,13 +10,13 @@ const root = fileURLToPath(new URL('../cases/workbench/', import.meta.url));
 const requireEtf = createRequire(new URL('../cases/etf/package.json', import.meta.url));
 const api = ['/api', '/api/catalog', '/api/instruments', '/api/search', '/api/dates', '/api/resolve'];
 
-export async function stageWorkbench(directory, vix) {
+export async function stageWorkbench(directory, vix, cases) {
   const { build } = requireEtf('esbuild');
   const pages = assetFiles.filter(([, , type]) => type === 'text/html');
   await Promise.all(assetFiles.filter(([, , type]) => type !== 'text/html')
     .map(([route, filename]) => copyFile(join(root, 'public', filename), join(directory, route))));
   const assets = await Promise.all(pages.map(async ([route, filename, type]) => [
-    route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench'), type }
+    route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench', cases), type }
   ]));
   const routes = api.concat(pages.map(([route]) => route));
   const worker = join(directory, '_worker.js');

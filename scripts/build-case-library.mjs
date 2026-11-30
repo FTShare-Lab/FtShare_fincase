@@ -1,14 +1,12 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addSiteNavigation, copyNavigationAssets, inlineNavigationCSS } from './lib/site-navigation.mjs';
+import { addSiteNavigation, copyNavigationAssets, escapeHtml, inlineNavigationCSS } from './lib/site-navigation.mjs';
 
 const origin = 'https://etf.jtxaionline.com';
 const repository = 'https://github.com/FTShare-Lab/FtShare_fincase';
 const guide = repository + '/blob/main/CONTRIBUTING.md';
 const root = fileURLToPath(new URL('../', import.meta.url));
-const characters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
-const escape = value => value.replace(/[&<>"']/g, character => characters[character]);
 
 function casesFrom(text) {
   const entries = JSON.parse(text);
@@ -27,11 +25,11 @@ function casesFrom(text) {
 
 function card(entry) {
   return `<a class="case-card" data-case="${entry.id}" href="${entry.entry}">
-    <div class="case-card-art"><img src="${entry.preview}" alt="${escape(entry.title)}图表预览" loading="lazy" decoding="async"></div>
-    <p class="case-card-status">${escape(entry.data)}</p>
-    <h3>${escape(entry.title)}</h3>
-    <p class="case-card-question">${escape(entry.description)}</p>
-    <span class="case-card-footer"><span>作者 ${escape(entry.author)}</span><span class="case-card-open">打开案例</span></span>
+    <div class="case-card-art"><img src="${entry.preview}" alt="${escapeHtml(entry.title)}图表预览" loading="lazy" decoding="async"></div>
+    <p class="case-card-status">${escapeHtml(entry.data)}</p>
+    <h3>${escapeHtml(entry.title)}</h3>
+    <p class="case-card-question">${escapeHtml(entry.description)}</p>
+    <span class="case-card-footer"><span>作者 ${escapeHtml(entry.author)}</span><span class="case-card-open">打开案例</span></span>
   </a>`;
 }
 
@@ -53,7 +51,7 @@ export async function buildCaseLibrary(output, { previewPath } = {}) {
   const home = addSiteNavigation(homeTemplate.replaceAll('<!-- REPOSITORY -->', repository)
     .replace('<!-- ETF_ANCHORS -->', anchors.join(' '))
     .replace('<!-- CASE_COUNT -->', `<span class="case-count">${cases.length} 个案例</span>`)
-    .replace('<!-- CASE_CARDS -->', () => cases.map(card).join('\n')), 'home');
+    .replace('<!-- CASE_CARDS -->', () => cases.map(card).join('\n')), 'home', cases);
 
   await Promise.all([
     mkdir(join(output, 'library/previews'), { recursive: true }),
@@ -61,7 +59,7 @@ export async function buildCaseLibrary(output, { previewPath } = {}) {
   ]);
   await Promise.all([
     writeFile(join(output, 'index.html'), home),
-    writeFile(join(output, 'contribute/index.html'), addSiteNavigation(contribution.replaceAll('<!-- REPOSITORY -->', repository), 'contribute')),
+    writeFile(join(output, 'contribute/index.html'), addSiteNavigation(contribution.replaceAll('<!-- REPOSITORY -->', repository), 'contribute', cases)),
     copyNavigationAssets(output),
     writeFile(join(output, 'library/home.css'), css),
     writeFile(join(output, 'library/home.js'), js),

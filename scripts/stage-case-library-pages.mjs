@@ -48,17 +48,18 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const divergenceOutput = join(directory, divergenceRoute);
     await mkdir(divergenceOutput, { recursive: true });
     const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
+    const cases = await buildCaseLibrary(directory);
     await Promise.all([
-      writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf')),
+      writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow')),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       ...['basis.css', 'app.js', 'sample.mjs'].map(file =>
         copyFile(join(root, 'cases/basis/site', file), join(directory, 'basis', file))),
       readFile(join(root, 'cases/basis/site/index.html'), 'utf8')
-        .then(html => writeFile(join(directory, 'basis/index.html'), addSiteNavigation(html, 'basis'))),
+        .then(html => writeFile(join(directory, 'basis/index.html'), addSiteNavigation(html, 'basis', cases, 'basis-monitor'))),
       ...['app.mjs', 'signal.mjs', 'sample.mjs', 'style.css', 'plotly.min.js', 'PLOTLY-LICENSE.txt'].map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
       readFile(join(divergenceSource, 'index.html'), 'utf8')
-        .then(html => writeFile(join(divergenceOutput, 'index.html'), addSiteNavigation(html, 'etf-divergence'))),
+        .then(html => writeFile(join(divergenceOutput, 'index.html'), addSiteNavigation(html, 'etf-divergence', cases, 'etf-divergence'))),
       ...vixFiles.map(async file => {
         const destination = join(directory, 'vix', file);
         await mkdir(dirname(destination), { recursive: true });
@@ -69,7 +70,7 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const publicVixHtml = vixHtml.replace('href="data/view.json"', 'href="' + chartEndpoint + '"')
       .replace('src="assets/echarts.min.js"', 'src="/echarts.min.js"')
       .replace('<a class="official" href="/">ETF资金看板</a>', '');
-    await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(publicVixHtml, 'vix'));
+    await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(publicVixHtml, 'vix', cases, 'vix-watch'));
     await writeFile(join(directory, 'vix/app.js'), vixApp.replace(sourceFetch,
       "const res=await fetch('" + chartEndpoint + "',options);")
       .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)')
@@ -77,12 +78,11 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
       .replace("const link=links[index];nav.scrollTo({left:link.offsetLeft-nav.offsetLeft-(nav.clientWidth-link.offsetWidth)/2,behavior:'auto'});", ''));
     await writeFile(join(directory, 'robots.txt'), 'User-agent: *\nDisallow: /api/\nDisallow: /vix/data/\n');
 
-    const cases = await buildCaseLibrary(directory);
     await Promise.all(cases.map(item => requireFile(join(directory, item.entry, 'index.html'))));
     const aliases = cases.filter(item => item.url + '/' !== item.entry);
     await writeFile(join(directory, '_redirects'), aliases.map(item => `${item.url} ${item.entry} 302`).join('\n') +
       '\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
-    await stageWorkbench(directory, vix);
+    await stageWorkbench(directory, vix, cases);
     return { ...etf, cases: cases.map(item => item.url) };
   } catch (error) {
     await rm(directory, { recursive: true, force: true });

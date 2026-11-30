@@ -28,6 +28,20 @@ document.addEventListener('pointerout', event => {
 });
 document.addEventListener('focusin', event => prefetch(internalLink(event.target)));
 
+const caseMenu = document.querySelector('.ft-case-menu');
+if (caseMenu) {
+  const trigger = caseMenu.querySelector('summary');
+  document.addEventListener('click', event => {
+    if (!caseMenu.contains(event.target) || event.target.closest('.ft-case-list a')) caseMenu.open = false;
+  });
+  caseMenu.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || !caseMenu.open) return;
+    event.preventDefault();
+    caseMenu.open = false;
+    trigger.focus();
+  });
+}
+
 for (const button of document.querySelectorAll('[data-ft-toggle]')) {
   const target = document.getElementById(button.getAttribute('aria-controls'));
   const key = 'ftshare:site-nav-folded';
@@ -55,7 +69,7 @@ if (sidebar) {
   const launch = document.getElementById('ft-side-launch');
   const close = document.getElementById('ft-side-close');
   const backdrop = document.getElementById('ft-side-backdrop');
-  const directory = sidebar.querySelector('details');
+  const directory = sidebar.querySelector('.ft-side-directory');
   const compact = matchMedia('(max-width: 940px)');
   const desktopKey = 'ftshare:sidebar-folded';
   const directoryKey = 'ftshare:' + document.body.dataset.ftNavigation + '-directory-folded';
@@ -70,6 +84,7 @@ if (sidebar) {
 
   function setOpen(open) {
     const drawer = compact.matches && open;
+    if (!open && caseMenu) caseMenu.open = false;
     sidebar.hidden = !open;
     launch.hidden = open;
     launch.setAttribute('aria-expanded', String(open));
@@ -108,7 +123,7 @@ if (sidebar) {
     if (compact.matches && event.target.closest('a[href^="#"]')) toggle(false);
   });
   sidebar.addEventListener('keydown', event => {
-    if (!compact.matches) return;
+    if (!compact.matches || event.defaultPrevented) return;
     if (event.key === 'Escape') toggle(false);
     if (event.key !== 'Tab') return;
     const visible = [...sidebar.querySelectorAll('a[href],button,summary')].filter(node => node.getClientRects().length);
