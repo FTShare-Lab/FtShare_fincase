@@ -25,6 +25,14 @@ export function boardCatalog(templates, registry) {
     return { id: dataset, label: template.label, config: { version: 2, preset: dataset, title: template.title, start, end, charts } };
   });
   const index = datasets.find(item => item.id === 'index');
+  if (index) appendIndexPresets(presets, index);
+  const market = datasets.find(item => item.id === 'market');
+  if (market) appendMarketPreset(presets, market);
+  return { datasets, presets, supportedVersions: [1, 2], formulaFunctions,
+    limits: { charts: 4, seriesPerChart: 8, formulasPerChart: 3 } };
+}
+
+function appendIndexPresets(presets, index) {
   const { id: snapshot, instruments } = index.snapshots.find(item => item.id === index.defaultSnapshot);
   const benchmark = ['sh', 'sz', 'csi300'].map(id => instruments.find(item => item.id === id)).filter(Boolean);
   const comparison = benchmark.length ? benchmark : instruments.slice(0, 3);
@@ -41,18 +49,6 @@ export function boardCatalog(templates, registry) {
           dataset: 'index', snapshot, instrument, metric: 'close', type: 'line', transform: 'index100'
         }))
       }]
-    }
-  });
-  const market = datasets.find(item => item.id === 'market');
-  const marketSnapshot = market.snapshots.find(item => item.id === market.defaultSnapshot);
-  const first = marketSnapshot.instruments[0];
-  presets.push({
-    id: 'market', label: '行情 K 线', config: {
-      version: 2, preset: 'market', title: '证券行情', start: first.start, end: first.end,
-      charts: [{ title: 'K 线与成交量', layout: 'stacked', series: ['ohlc', 'sma20', 'volume'].map(metric => ({
-        dataset: 'market', snapshot: marketSnapshot.id, instrument: first.id, period: 'day',
-        metric, type: market.metrics.find(item => item.id === metric).type, transform: 'raw'
-      })) }]
     }
   });
   presets.push({
@@ -72,8 +68,22 @@ export function boardCatalog(templates, registry) {
       }]
     }
   });
-  return { datasets, presets, supportedVersions: [1, 2], formulaFunctions,
-    limits: { charts: 4, seriesPerChart: 8, formulasPerChart: 3 } };
+}
+
+function appendMarketPreset(presets, market) {
+  const snapshot = market.snapshots.find(item => item.id === market.defaultSnapshot);
+  const first = snapshot.instruments[0];
+  const preset = {
+    id: 'market', label: '行情 K 线', config: {
+      version: 2, preset: 'market', title: '证券行情', start: first.start, end: first.end,
+      charts: [{ title: 'K 线与成交量', layout: 'stacked', series: ['ohlc', 'sma20', 'volume'].map(metric => ({
+        dataset: 'market', snapshot: snapshot.id, instrument: first.id, period: 'day',
+        metric, type: market.metrics.find(item => item.id === metric).type, transform: 'raw'
+      })) }]
+    }
+  };
+  const research = presets.findIndex(item => item.id === 'research');
+  presets.splice(research < 0 ? presets.length : research, 0, preset);
 }
 
 function status(series) {

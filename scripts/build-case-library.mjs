@@ -1,4 +1,5 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addSiteNavigation, copyNavigationAssets, escapeHtml } from './lib/site-navigation.mjs';
@@ -6,6 +7,32 @@ import { loadCommunityCases } from './lib/community-cases.mjs';
 
 const repository = 'https://github.com/FTShare-Lab/FtShare_fincase';
 const root = fileURLToPath(new URL('../', import.meta.url));
+const requireEtf = createRequire(new URL('../cases/etf/package.json', import.meta.url));
+
+function divergencePreview({ source, overview }) {
+  const chart = requireEtf('echarts').init(null, null, { renderer: 'svg', ssr: true, width: 840, height: 420 });
+  try {
+    chart.setOption({
+      animation: false,
+      backgroundColor: '#fff',
+      title: { text: '宽基 ETF 净申赎与上证指数', subtext: 'FtShare · 截至 ' + source.marketDate, left: 36, top: 24 },
+      grid: { left: 72, right: 80, top: 125, bottom: 55 },
+      xAxis: { type: 'category', data: overview.x.slice(-120), axisLabel: { hideOverlap: true } },
+      yAxis: [
+        { type: 'value', name: '净申赎（亿元）' },
+        { type: 'value', name: '上证指数（点）', scale: true, splitLine: { show: false } }
+      ],
+      series: [
+        { type: 'bar', data: overview.total.slice(-120), itemStyle: { color: ({ value }) => value > 0 ? '#cf454c' : '#138d71' } },
+        { type: 'line', data: overview.sse.slice(-120), yAxisIndex: 1, showSymbol: false,
+          lineStyle: { color: '#234776', width: 2 }, connectNulls: false }
+      ]
+    });
+    return chart.renderToSVGString();
+  } finally {
+    chart.dispose();
+  }
+}
 
 function casesFrom(text) {
   const ids = new Set();
@@ -50,14 +77,22 @@ async function writeCommunityCase(output, entry, board, cases) {
   await writeFile(join(folder, 'index.html'), addSiteNavigation(html, 'community', cases, entry.id));
 }
 
-export async function buildCaseLibrary(output, { communityDirectory = join(root, 'cases') } = {}) {
+export async function buildCaseLibrary(output, {
+  communityDirectory = join(root, 'cases'), divergence, localDemo = false
+} = {}) {
   const [contribution, manifest, css] = await Promise.all([
     readFile(join(root, 'site/contribute.html'), 'utf8'),
     readFile(join(root, 'site/cases.json'), 'utf8'),
     readFile(join(root, 'site/contribute.css'), 'utf8')
   ]);
-  const builtIn = casesFrom(manifest);
-  const community = await loadCommunityCases(communityDirectory, new Set(builtIn.map(item => item.id)));
+  const entries = casesFrom(manifest);
+  const previews = new Map([
+    ['etf-divergence', () => divergencePreview(divergence)]
+  ]);
+  const builtIn = entries.filter(item => item.dataKind !== 'sample' &&
+    (item.id !== 'etf-divergence' || divergence))
+    .map(item => previews.has(item.id) ? { ...item, preview: '/library/previews/' + item.id + '.svg' } : item);
+  const community = localDemo ? await loadCommunityCases(communityDirectory, new Set(entries.map(item => item.id))) : [];
   const cases = [...builtIn, ...community].map(({ board, ...item }) => ({
     ...item, url: '/cases/' + item.id, source: repository + '/tree/main/' + item.source
   }));
@@ -71,13 +106,15 @@ export async function buildCaseLibrary(output, { communityDirectory = join(root,
     copyNavigationAssets(output),
     writeFile(join(output, 'library/contribute.css'), css),
     writeFile(join(output, 'library/catalog.json'), JSON.stringify({ version: 1, repository, origin: 'bundled', cases }, null, 2) + '\n'),
-    ...builtIn.map(async item => writeFile(join(output, item.preview), await readFile(join(root, 'site/previews', item.id + '.jpg')))),
+    ...builtIn.map(async item => writeFile(join(output, item.preview), previews.has(item.id)
+      ? previews.get(item.id)()
+      : await readFile(join(root, 'site/previews', item.id + '.jpg')))),
     ...community.map(item => writeCommunityCase(output, catalogEntries.get(item.id), item.board, cases))
   ]);
   return cases;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const cases = await buildCaseLibrary(join(root, 'dist/case-library'));
+  const cases = await buildCaseLibrary(join(root, 'dist/case-library'), { localDemo: true });
   console.log(`Built ${cases.length} FtShare cases in dist/case-library`);
 }

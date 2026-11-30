@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -51,7 +51,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     await writeFile(path, content);
   }
 
-  const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture, communityDirectory });
+  const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture, communityDirectory, allowDemo: true });
   const read = path => readFile(join(directory, path), 'utf8');
   const home = await read('index.html');
   assert.match(home, /<h1>ETF 资金观测台/);
@@ -63,19 +63,15 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.ok(rendered.charts.some(chart => chart.data.series.length));
   await assert.rejects(read('cases/etf-example/unpublished.js'), { code: 'ENOENT' });
   const basis = await read('basis/index.html');
-  assert.match(basis, /合成样例/);
-  assert.doesNotMatch(basis, /\/library\/home\.css|\/echarts\.min\.js/);
-  const basisBundle = basis.match(/src="\/basis\/(app-[a-f0-9]{16}\.js)"/)?.[1];
-  assert.ok(basisBundle);
-  assert.ok((await read('basis/' + basisBundle)).length < 0.65 * (await read('echarts.min.js')).length);
-  assert.ok((await read('_headers')).includes('/basis/' + basisBundle + '\n  Cache-Control: public, max-age=31536000, immutable'));
+  assert.match(basis, /等待已核验的 FtShare 基差行情/);
+  assert.deepEqual(await readdir(join(directory, 'basis')), ['index.html']);
+  await assert.rejects(read('library/previews/basis-monitor.jpg'), { code: 'ENOENT' });
   const divergence = await read('cases/etf-divergence/index.html');
   assert.match(divergence, /宽基 ETF 份额背离信号/);
-  assert.match(divergence, /合成样例/);
+  assert.match(divergence, /等待已核验的 FtShare 行情/);
   assert.match(divergence, /href="\/library\/navigation.css"/);
-  for (const file of ['app.mjs', 'sample.mjs', 'signal.mjs', 'style.css', 'plotly.min.js', 'PLOTLY-LICENSE.txt']) {
-    assert.ok((await read('cases/etf-divergence/' + file)).length);
-  }
+  assert.deepEqual(await readdir(join(directory, 'cases/etf-divergence')), ['index.html']);
+  await assert.rejects(read('library/previews/etf-divergence.jpg'), { code: 'ENOENT' });
   await assert.rejects(read('cases/etf-divergence/data.js'), { code: 'ENOENT' });
   await assert.rejects(read('cases/synthetic-csi300-vix-observation/index.html'), { code: 'ENOENT' });
   assert.match(await read('vix/index.html'), /\/api\/vix\/charts/);
@@ -85,7 +81,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
   assert.match(await read('contribute/index.html'), /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
-  const caseRoutes = ['/etf/', '/vix/', '/basis/', '/cases/etf-divergence/', '/cases/etf-example/'];
+  const caseRoutes = ['/etf/', '/vix/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
     const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">([\s\S]+?)<\/nav>/)?.[1];
@@ -110,9 +106,9 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.match(html, /<footer class="ft-footer">[\s\S]*href="https:\/\/ftai\.chat\/ftshare\?/);
   }
   for (const [file, active] of [['index.html', '/etf/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
-    ['basis/index.html', '/basis/'], ['cases/etf-divergence/index.html', '/cases/etf-divergence/'], ['cases/etf-example/index.html', '/cases/etf-example/'],
+    ['cases/etf-example/index.html', '/cases/etf-example/'],
     ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
-  for (const file of ['etf/index.html', 'vix/index.html', 'basis/index.html']) {
+  for (const file of ['etf/index.html', 'vix/index.html']) {
     const chartPage = await read(file);
     assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
     const sidebar = chartPage.match(/<aside class="ft-side"[\s\S]*?<\/aside>/)?.[0];
@@ -157,6 +153,9 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.equal(await (await worker.fetch(new Request(origin + '/api/cases', { method: 'HEAD' }), { ASSETS: assets })).text(), '');
   assert.equal((await worker.fetch(new Request(origin + '/api/cases', { method: 'POST' }), { ASSETS: assets })).status, 405);
   const health = await (await worker.fetch(new Request(origin + '/api/health'))).json();
+  if (health.mode === 'demo') {
+    await assert.rejects(stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture, communityDirectory }), /正式案例库需要 FtShare 实际行情构建/);
+  }
   assert.match(health.latest_flow_date, /^\d{4}-\d{2}-\d{2}$/);
   assert.ok(Object.hasOwn(health, 'latest_market_date'));
   const request = (route, options) => worker.fetch(new Request(origin + route, options), { ASSETS: assets });

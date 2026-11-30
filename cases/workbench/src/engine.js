@@ -30,7 +30,9 @@ async function snapshotFor(template, mode, input) {
   }
   return {
     id: `${mode}-${hash}`, mode,
-    source: mode === 'sample' ? '模拟样例' : `FtShare ${datasets[template].label}快照`,
+    source: mode === 'sample' ? '模拟样例' : input.provider === 'FTShare+PublicSources'
+      ? `FtShare 与公开补充来源 · ${datasets[template].label}快照`
+      : `FtShare ${datasets[template].label}快照`,
     instruments
   };
 }
@@ -48,11 +50,14 @@ function defaultConfig(template, snapshot) {
   };
 }
 
-export async function createEngine(authorized = {}) {
-  const samples = sampleInputs();
+export async function createEngine(authorized = {}, { includeSamples = true } = {}) {
+  const samples = includeSamples ? sampleInputs() : null;
   const snapshots = Object.fromEntries(await Promise.all(Object.keys(datasets).map(async id => {
-    const sample = await snapshotFor(id, 'sample', samples[id]);
-    const list = new Map([[sample.id, sample]]);
+    const list = new Map();
+    if (samples) {
+      const sample = await snapshotFor(id, 'sample', samples[id]);
+      list.set(sample.id, sample);
+    }
     for (const input of authorized[id] ?? []) {
       if (input.demo === true || input.provider === 'Demo') throw new Error(`${id} 模拟数据不能登记为授权快照`);
       const snapshot = await snapshotFor(id, 'snapshot', input);
@@ -64,7 +69,7 @@ export async function createEngine(authorized = {}) {
 
   const catalog = {
     version: 1,
-    templates: Object.values(templates).map(template => ({
+    templates: Object.values(templates).filter(template => snapshots[template.id].length).map(template => ({
       ...template, example: defaultConfig(template, snapshots[template.id].at(-1)),
       snapshots: snapshots[template.id].map(({ instruments, ...snapshot }) => ({
         ...snapshot, instruments: instruments.map(summarize)
@@ -72,7 +77,7 @@ export async function createEngine(authorized = {}) {
     }))
   };
 
-  const dataCatalog = Object.values(datasets).map(dataset => ({
+  const dataCatalog = Object.values(datasets).filter(dataset => snapshots[dataset.id].length).map(dataset => ({
     ...dataset, defaultSnapshot: snapshots[dataset.id].at(-1).id,
     snapshots: snapshots[dataset.id].map(({ instruments, ...snapshot }) => ({
       ...snapshot, instruments: instruments.map(summarize)

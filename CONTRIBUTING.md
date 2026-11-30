@@ -2,7 +2,7 @@
 
 欢迎通过 Issue 和 Pull Request（PR，合并请求）改进 FtShare 金融应用案例。文档修正、问题复现、图表与交互优化、计算测试和新案例都可以参与。
 
-官网直接打开 [ETF 资金观测台](https://etf.jtxaionline.com/)，左侧列出内置与社区案例。工作台导出的社区案例合并到 `main` 后，会在下一次网站发布时自动进入侧栏，页面保留作者署名。
+官网直接打开 [ETF 资金观测台](https://etf.jtxaionline.com/)，左侧列出内置与社区案例。社区案例合并到 `main` 后保留作者署名。正式站收录通过 FtShare 实际数据验收的案例。
 
 **外部用户无需加入 FTShare-Lab 组织，也无需原仓库写权限。** 将仓库 Fork 到自己的账号，在自己的分支提交修改，再向原仓库的 `main` 发起 PR 即可。维护者审核后决定是否合并；提交 PR 不会直接改动主分支或正式网站。[GitHub 官方贡献流程](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
 
@@ -131,6 +131,8 @@ git push -u origin docs/improve-readme
 
 ## 数据与安全边界
 
-社区看板使用工作台内置的模拟样例。通过「预览看板 → 准备贡献」下载配置包，解压到 Fork 的仓库根目录，再提交 PR。`view.json` 保存看板配置，`case.json` 保存作者和简介，`README.md` 用于 GitHub 展示。旧版导出包沿用 README 中的简介和作者行。合并前可运行 `node scripts/build-case-library.mjs` 校验案例，发布后可从左侧侧栏或 `/cases/<case-name>/` 打开。请勿附带原始行情、表格、私有快照、运行归档、API Key 或账号信息。案例的代码许可不自动包含行情数据的再分发授权。
+正式金融案例只使用从 FtShare 实际获取、可追溯并通过核验的数据和派生结果。验收记录包含来源接口、数据日期、覆盖范围和计算口径。缺失数据留空，缺少可核验来源的案例暂停展示。样例配置只在本地开发和测试包中发布预览。
+
+通过「预览看板 → 准备贡献」下载配置包，解压到 Fork 的仓库根目录，再提交 PR。`view.json` 保存看板配置，`case.json` 保存作者和简介，`README.md` 用于 GitHub 展示。旧版导出包沿用 README 中的简介和作者行。请勿附带原始行情、表格、私有快照、运行归档、API Key 或账号信息。案例的代码许可不自动包含行情数据的再分发授权。
 
 普通问题可通过 [Issues](https://github.com/FTShare-Lab/FtShare_fincase/issues) 反馈；涉及凭据或安全问题，按 [安全说明](SECURITY.md) 处理，不在公开 Issue 或 PR 中粘贴敏感内容。

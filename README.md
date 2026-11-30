@@ -8,8 +8,8 @@
 |---|---|---|
 | **A股 ETF 资金观测台** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/etf/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index#radar) · [源码与部署](cases/etf/) |
 | **A股 VIX 波动与资金观察台** | 六类指数的恐慌指数、ETF价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index) · [产品介绍](cases/vix/) |
-| **股指期货基差监测** | 四组合约年化基差、指数走势和样例回测 | [在线体验](https://etf.jtxaionline.com/basis/) · [合成样例说明](cases/basis/) |
-| **宽基 ETF 份额背离信号** | 净申赎与指数涨跌的背离、信号密度和事件检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/) · [合成样例说明](cases/etf-divergence/) |
+| **股指期货基差监测** | 四组合约年化基差、指数走势和样例回测 | 待核验数据 · [源码与说明](cases/basis/) |
+| **宽基 ETF 份额背离信号** | FtShare 日频净申赎与指数涨跌的背离、信号密度和历史事件检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/) · [数据与计算说明](cases/etf-divergence/) |
 
 ## 运行 ETF 看板
 
@@ -32,7 +32,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 - `cases/etf/`：ETF 看板源码、示例、截图和部署说明。
 - `cases/vix/`：VIX 看板产品入口。
 - `cases/basis/` 存放股指期货基差看板与合成样例。
-- `cases/etf-divergence/` 存放宽基 ETF 份额背离看板与合成样例。
+- `cases/etf-divergence/` 存放宽基 ETF 份额背离看板及数据核验脚本。
 - `cases/workbench/` 存放样例工作台、贡献导出和 Agent API。
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。
@@ -49,7 +49,7 @@ npm --prefix cases/etf run build
 node scripts/stage-case-library-pages.mjs --vix <VIX发布目录>
 ```
 
-命令返回新生成的 `dist/case-library-pages-*` 目录。案例目录接口 `/api/cases` 合并 `site/cases.json` 的内置案例和 `cases/` 下的社区配置，工作台的 Agent API 入口为 `/api`。定时发布使用合并到 `main` 的社区配置，测试站与正式站复用同一份配置提交与行情归档。默认 ETF 构建为演示数据，基差页和工作台使用合成样例。
+命令返回新生成的 `dist/case-library-pages-*` 目录。案例目录接口 `/api/cases` 合并 `site/cases.json` 的内置案例和 `cases/` 下的社区配置，工作台的 Agent API 入口为 `/api`。正式发布使用 FtShare 实际数据。背离页通过 `FTSHARE_DIVERGENCE_SNAPSHOT` 接收已核验的行情投影，基差暂待核验。使用 `FTSHARE_LOCAL_DEMO=1` 在本地构建包含社区演示配置的测试包。
 
 ## 参与贡献
 

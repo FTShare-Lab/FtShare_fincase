@@ -2,6 +2,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { compute } from './site/signal.mjs';
 import { analyzeSample, createSample } from './site/sample.mjs';
+import { analyzeMarket } from './site/study.mjs';
+import { validateMarketSnapshot } from './scripts/market-snapshot.mjs';
 
 const options = { idx: '000001', flow: 'all', mode: 'expanding', cal: 'dev', w: 5, q: 0.025, L: 5, trend: true, sign: true };
 
@@ -58,6 +60,21 @@ test('synthetic overview and event study agree with the signal rules and have co
 });
 
 test('all three case pages render and respond to their main controls', async () => {
+  const market = createSample();
+  assert.throws(() => validateMarketSnapshot(market), /not validated/);
+  const summary = analyzeMarket(market.engine);
+  assert.equal(summary.replicate.expanding.buy.n, analyzeSample(market.engine).replicate.expanding.buy.n);
+  market.source = {
+    provider: 'FtShare', kind: 'archive', fundCount: market.overview.meta.length,
+    marketDate: market.engine.x.at(-1), flowDate: market.engine.x.at(-2),
+    reportedStart: market.engine.x[0], observedDays: market.engine.x.length,
+    completeDays: market.engine.x.length - 1
+  };
+  market.overview.topIn = market.overview.top.filter(row => row.flow > 0);
+  market.overview.topOut = market.overview.top.filter(row => row.flow < 0);
+  market.overview.flows['中证2000'] ??= market.engine.x.map(() => null);
+  market.overview.total = market.engine.x.map((_, i) => i === market.engine.x.length - 1 ? null :
+    Object.values(market.overview.flows).reduce((total, values) => total + (values[i] ?? 0), 0));
   function element() {
     return {
       children: [], dataset: {}, value: '', classList: { toggle() {} },
@@ -87,7 +104,14 @@ test('all three case pages render and respond to their main controls', async () 
       }
     },
     localStorage: { getItem: () => null, setItem() {} },
-    window: { dispatchEvent() {}, Plotly: { react: (id, series) => charts.set(id, series) } }
+    fetch: async url => {
+      assert.equal(url, 'market.json');
+      return { ok: true, json: async () => market };
+    },
+    window: { echarts: { init: node => ({
+      setOption: option => charts.set([...elements].find(([, element]) => element === node)[0], option),
+      resize() {}, getDom: () => node
+    }) } }
   };
   const previous = Object.fromEntries(Object.keys(environment).map(key => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
   try {
@@ -95,6 +119,7 @@ test('all three case pages render and respond to their main controls', async () 
       Object.defineProperty(globalThis, key, { configurable: true, value });
     }
     await import('./site/app.mjs');
+    assert.match(get('market-status').textContent, /FtShare 历史存档/);
     assert.ok(charts.has('rep-chart'));
     assert.match(get('rep-table').innerHTML, /簇首日/);
     get('c-w').value = '10';
@@ -103,10 +128,10 @@ test('all three case pages render and respond to their main controls', async () 
 
     get('flow-agg').value = '1';
     get('nav').children[1].onclick();
-    const daily = charts.get('flow-chart')[0].x.length;
+    const daily = charts.get('flow-chart').xAxis.data.length;
     get('flow-agg').value = '5';
     get('flow-agg').onchange();
-    assert.equal(charts.get('flow-chart')[0].x.length, Math.ceil(daily / 5));
+    assert.equal(charts.get('flow-chart').xAxis.data.length, Math.ceil(daily / 5));
     assert.match(get('meta-table').innerHTML, /SIM-/);
 
     get('ctl-mode').value = 'expanding';

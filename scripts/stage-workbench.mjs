@@ -4,13 +4,14 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetFiles } from '../cases/workbench/src/http.js';
+import { indexInstruments } from '../cases/workbench/src/templates.js';
 import { addSiteNavigation } from './lib/site-navigation.mjs';
 
 const root = fileURLToPath(new URL('../cases/workbench/', import.meta.url));
 const requireEtf = createRequire(new URL('../cases/etf/package.json', import.meta.url));
 const api = ['/api', '/api/catalog', '/api/instruments', '/api/search', '/api/dates', '/api/resolve'];
 
-export async function stageWorkbench(directory, vix, cases) {
+export async function stageWorkbench(directory, vix, cases, { divergence = null, localDemo = false } = {}) {
   const { build } = requireEtf('esbuild');
   const pages = assetFiles.filter(([, , type]) => type === 'text/html');
   await Promise.all(assetFiles.filter(([, , type]) => type !== 'text/html')
@@ -19,6 +20,19 @@ export async function stageWorkbench(directory, vix, cases) {
     route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench', cases), type }
   ]));
   const routes = api.concat(pages.map(([route]) => route));
+  const authorized = {};
+  if (divergence) {
+    const { source, overview, engine } = divergence;
+    authorized.etf = [{
+      provider: source.provider, latest_flow_date: source.flowDate,
+      history: { dates: overview.x, idx: overview.sse },
+      broad: { dates: overview.x, total: overview.total, cats: Object.keys(overview.flows), series: overview.flows }
+    }];
+    authorized.index = [{ calendar: engine.x, series: indexInstruments.flatMap(({ id, symbol }) => {
+      const values = engine['idx_' + symbol.slice(0, 6)];
+      return values ? [{ id, symbol, records: engine.x.map((date, i) => ({ date, close: values[i] })) }] : [];
+    }) }];
+  }
   const worker = join(directory, '_worker.js');
   const scratch = await mkdtemp(join(tmpdir(), 'ftshare-case-worker-'));
   try {
@@ -34,6 +48,8 @@ export async function stageWorkbench(directory, vix, cases) {
           const assets = new Map(${JSON.stringify(assets)});
           const workbenchRoutes = new Set(${JSON.stringify(routes)});
           const vix = ${JSON.stringify(JSON.stringify(vix))};
+          const authorized = ${JSON.stringify(authorized)};
+          const localDemo = ${JSON.stringify(localDemo)};
           let workbench;
           export default {
             async fetch(request, env, context) {
@@ -51,8 +67,14 @@ export async function stageWorkbench(directory, vix, cases) {
                 return new Response(null, { status: 410, headers: { 'cache-control': 'no-store' } });
               }
               if (workbenchRoutes.has(path)) {
-                workbench ||= createEngine().then(engine => createRequestHandler(engine, assets));
-                return (await workbench)(request);
+                workbench ||= createEngine(authorized, { includeSamples: localDemo })
+                  .then(engine => createRequestHandler(engine, assets));
+                const handler = await workbench.catch(() => {
+                  workbench = undefined;
+                  return null;
+                });
+                if (handler) return handler(request);
+                return new Response('FtShare 行情待核验', { status: 503 });
               }
               return etf.fetch(request, env, context);
             }

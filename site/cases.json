@@ -37,8 +37,8 @@
     "title": "宽基 ETF 份额背离信号",
     "description": "观察净申赎与指数走势的背离，检验信号表现。",
     "author": "FtShare",
-    "data": "合成样例 · 日频",
-    "dataKind": "sample",
+    "data": "FtShare 日频",
+    "dataKind": "market",
     "entry": "/cases/etf-divergence/",
     "source": "cases/etf-divergence/",
     "tags": ["ETF", "量化研究"]
