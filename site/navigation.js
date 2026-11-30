@@ -30,16 +30,14 @@ document.addEventListener('focusin', event => prefetch(internalLink(event.target
 
 for (const button of document.querySelectorAll('[data-ft-toggle]')) {
   const target = document.getElementById(button.getAttribute('aria-controls'));
-  const scope = button.dataset.ftToggle;
-  const site = scope === 'site';
-  const key = site ? 'ftshare:site-nav-folded' : 'ftshare:' + document.body.dataset.ftNavigation + '-chart-nav-folded';
+  const key = 'ftshare:site-nav-folded';
   function setFolded(folded) {
     target.hidden = folded;
-    document.body.toggleAttribute(site ? 'data-ft-site-folded' : 'data-ft-charts-folded', folded);
+    document.body.toggleAttribute('data-ft-site-folded', folded);
     button.setAttribute('aria-expanded', String(!folded));
     const action = folded ? '展开' : '收起';
-    button.setAttribute('aria-label', action + (site ? '全站导航' : '图表导航'));
-    button.textContent = action + (site ? '导航' : '图表导航');
+    button.setAttribute('aria-label', action + '全站导航');
+    button.textContent = action + '导航';
   }
   let folded = false;
   try { folded = localStorage.getItem(key) === '1'; } catch {}
@@ -49,6 +47,74 @@ for (const button of document.querySelectorAll('[data-ft-toggle]')) {
     folded = !folded;
     setFolded(folded);
     try { localStorage.setItem(key, folded ? '1' : '0'); } catch {}
-    if (!site) requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  });
+}
+
+const sidebar = document.getElementById('ft-side');
+if (sidebar) {
+  const launch = document.getElementById('ft-side-launch');
+  const close = document.getElementById('ft-side-close');
+  const backdrop = document.getElementById('ft-side-backdrop');
+  const directory = sidebar.querySelector('details');
+  const compact = matchMedia('(max-width: 940px)');
+  const desktopKey = 'ftshare:sidebar-folded';
+  const directoryKey = 'ftshare:' + document.body.dataset.ftNavigation + '-directory-folded';
+  const read = key => {
+    try { return localStorage.getItem(key) === '1'; } catch { return false; }
+  };
+  const save = (key, folded) => {
+    try { localStorage.setItem(key, folded ? '1' : '0'); } catch {}
+  };
+  let desktopFolded = read(desktopKey);
+  const rest = [...document.body.children].filter(node => ![sidebar, launch, backdrop].includes(node));
+
+  function setOpen(open) {
+    const drawer = compact.matches && open;
+    sidebar.hidden = !open;
+    launch.hidden = open;
+    launch.setAttribute('aria-expanded', String(open));
+    backdrop.hidden = !drawer;
+    document.body.toggleAttribute('data-ft-side-folded', !open);
+    document.body.toggleAttribute('data-ft-drawer-open', drawer);
+    for (const node of rest) node.inert = drawer;
+    if (drawer) {
+      sidebar.setAttribute('role', 'dialog');
+      sidebar.setAttribute('aria-modal', 'true');
+    } else {
+      sidebar.removeAttribute('role');
+      sidebar.removeAttribute('aria-modal');
+    }
+    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
+  }
+
+  function toggle(open, moveFocus = true) {
+    if (!compact.matches) {
+      desktopFolded = !open;
+      save(desktopKey, desktopFolded);
+    }
+    setOpen(open);
+    if (moveFocus) (open ? close : launch).focus({ preventScroll: true });
+  }
+  close.hidden = false;
+  directory.open = !read(directoryKey);
+  directory.addEventListener('toggle', () => save(directoryKey, !directory.open));
+  if (location.hash && directory.querySelector('a[href="' + CSS.escape(location.hash) + '"]')) directory.open = true;
+  setOpen(!compact.matches && !desktopFolded);
+  launch.addEventListener('click', () => toggle(true));
+  close.addEventListener('click', () => toggle(false));
+  backdrop.addEventListener('click', () => toggle(false));
+  compact.addEventListener('change', () => setOpen(!compact.matches && !desktopFolded));
+  sidebar.addEventListener('click', event => {
+    if (compact.matches && event.target.closest('a[href^="#"]')) toggle(false);
+  });
+  sidebar.addEventListener('keydown', event => {
+    if (!compact.matches) return;
+    if (event.key === 'Escape') toggle(false);
+    if (event.key !== 'Tab') return;
+    const visible = [...sidebar.querySelectorAll('a[href],button,summary')].filter(node => node.getClientRects().length);
+    const edge = event.shiftKey ? visible[0] : visible.at(-1);
+    if (document.activeElement !== edge) return;
+    event.preventDefault();
+    (event.shiftKey ? visible.at(-1) : visible[0])?.focus();
   });
 }

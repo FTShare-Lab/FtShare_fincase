@@ -53,12 +53,17 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/', '/etf/', '/vix/', '/basis/', '/create', '/contribute/']);
     assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
     assert.match(html, /href="\/library\/navigation.css"/);
-    assert.match(html, /data-ft-toggle="site" aria-controls="ft-site-links" aria-expanded="true"/);
+    if (active !== '/etf/' && active !== '/vix/') {
+      assert.match(html, /data-ft-toggle="site" aria-controls="ft-site-links" aria-expanded="true"/);
+    }
   }
   for (const [file, active] of [['index.html', '/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
     ['basis/index.html', '/basis/'], ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
   for (const file of ['etf/index.html', 'vix/index.html']) {
-    assert.match(await read(file), /data-ft-toggle="charts" aria-controls="ft-chart-links" aria-expanded="true"/);
+    const chartPage = await read(file);
+    assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
+    assert.match(chartPage, /<aside class="ft-side"[\s\S]+全站导航[\s\S]+<details class="ft-side-directory" open>/);
+    assert.doesNotMatch(chartPage, /class="(?:ft-nav|section-nav|chart-sidebar)"/);
   }
 
   let redirect;

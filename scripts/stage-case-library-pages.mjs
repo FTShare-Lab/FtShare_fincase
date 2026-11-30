@@ -64,7 +64,9 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(publicVixHtml, 'vix'));
     await writeFile(join(directory, 'vix/app.js'), vixApp.replace(sourceFetch,
       "const res=await fetch('" + chartEndpoint + "',options);")
-      .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)'));
+      .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)')
+      .replace('const edge=nav.getBoundingClientRect().bottom+48;', 'const edge=100;')
+      .replace("const link=links[index];nav.scrollTo({left:link.offsetLeft-nav.offsetLeft-(nav.clientWidth-link.offsetWidth)/2,behavior:'auto'});", ''));
     await writeFile(join(directory, 'robots.txt'), 'User-agent: *\nDisallow: /api/\nDisallow: /vix/data/\n');
 
     const cases = await buildCaseLibrary(directory);

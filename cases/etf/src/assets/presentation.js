@@ -23,9 +23,9 @@
  }
  for(const section of sections){setCollapsed(section,collapsed.has(section.id),false);section.querySelector('.section-toggle').addEventListener('click',()=>setCollapsed(section,!section.classList.contains('is-collapsed')));}
  const menu=document.getElementById('chartNavigation'),navToggle=document.getElementById('chartNavToggle'),backdrop=document.getElementById('navBackdrop');
- function closeNav(){menu.classList.remove('is-open');navToggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
- navToggle.addEventListener('click',()=>{const open=menu.classList.toggle('is-open');navToggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;if(open)menu.querySelector('a').focus();});
- document.getElementById('chartNavClose').addEventListener('click',()=>{closeNav();navToggle.focus();});backdrop.addEventListener('click',closeNav);
+ function closeNav(){if(!menu)return;menu.classList.remove('is-open');navToggle.setAttribute('aria-expanded','false');backdrop.hidden=true;}
+ navToggle?.addEventListener('click',()=>{const open=menu.classList.toggle('is-open');navToggle.setAttribute('aria-expanded',String(open));backdrop.hidden=!open;if(open)menu.querySelector('a').focus();});
+ document.getElementById('chartNavClose')?.addEventListener('click',()=>{closeNav();navToggle.focus();});backdrop?.addEventListener('click',closeNav);
  window.addEventListener('resize',()=>{if(window.innerWidth>=1200)closeNav();});
  const directoryLinks=[...document.querySelectorAll('.chart-directory a:not(.directory-section)')];
  function activateChart(id){for(const a of directoryLinks){const active=a.hash==='#'+id;a.classList.toggle('active',active);if(active)a.setAttribute('aria-current','location');else a.removeAttribute('aria-current');}}
@@ -39,5 +39,5 @@
  window.addEventListener('hashchange',()=>openTarget(location.hash,true));
  if('IntersectionObserver'in window){const observer=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)activate(entry.target);},{rootMargin:'-15% 0px -60% 0px'});[...sections,...document.querySelectorAll('#radar')].forEach(s=>observer.observe(s));const chartObserver=new IntersectionObserver(entries=>{for(const entry of entries)if(entry.isIntersecting)activateChart(entry.target.id);},{rootMargin:'-15% 0px -50% 0px'});document.querySelectorAll('.chart, #chart, #radar').forEach(c=>chartObserver.observe(c));}
  if(location.hash)openTarget(location.hash);else if(root.dataset.radar==='on')activate(document.getElementById('radar'));else if(sections[0])activate(sections[0]);
- document.addEventListener('keydown',event=>{if(event.key==='Escape'){closeNav();if(window.innerWidth<1200)navToggle.focus();}});
+ document.addEventListener('keydown',event=>{if(event.key==='Escape'&&menu?.classList.contains('is-open')){closeNav();navToggle.focus();}});
 })();

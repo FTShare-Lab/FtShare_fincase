@@ -6,7 +6,7 @@ import { createRadar } from './radar.js';
 'use strict';
 const $=id=>document.getElementById(id), charts={}, colors={red:'#d93630',green:'#0aa06e',blue:'#4c7bf3',orange:'#e8862e'};
 const radar=document.documentElement.dataset.radar==='on'?createRadar($('radar')):null;
-if(radar){$('radar').hidden=false;document.querySelectorAll('[data-radar-link]').forEach(e=>e.hidden=false);document.querySelector('.sidebar-heading div>span').textContent='异动雷达 · 9 张图表';if(location.hash==='#radar')requestAnimationFrame(()=>$('radar').scrollIntoView({block:'start'}));}
+if(radar){$('radar').hidden=false;document.querySelectorAll('[data-radar-link]').forEach(e=>e.hidden=false);const label=document.querySelector('.sidebar-heading div>span');if(label)label.textContent='异动雷达 · 9 张图表';if(location.hash==='#radar')requestAnimationFrame(()=>$('radar').scrollIntoView({block:'start'}));}
 const finite=v=>v!==null&&v!==undefined&&Number.isFinite(Number(v));
 const fmt=(v,n=2)=>finite(v)?Number(v).toLocaleString('zh-CN',{minimumFractionDigits:n,maximumFractionDigits:n}):'--';
 const sign=(v,n=2)=>finite(v)?(v>0?'+':'')+fmt(v,n):'--';
