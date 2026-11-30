@@ -43,6 +43,10 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const etf = await preparePages(join(root, 'cases/etf'), { destination: directory });
     await mkdir(join(directory, 'etf'));
     await mkdir(join(directory, 'basis'));
+    const divergenceRoute = 'cases/etf-divergence';
+    const divergenceSource = join(root, divergenceRoute, 'site');
+    const divergenceOutput = join(directory, divergenceRoute);
+    await mkdir(divergenceOutput, { recursive: true });
     const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
     await Promise.all([
       writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf')),
@@ -51,6 +55,10 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
         copyFile(join(root, 'cases/basis/site', file), join(directory, 'basis', file))),
       readFile(join(root, 'cases/basis/site/index.html'), 'utf8')
         .then(html => writeFile(join(directory, 'basis/index.html'), addSiteNavigation(html, 'basis'))),
+      ...['app.mjs', 'signal.mjs', 'sample.mjs', 'style.css', 'plotly.min.js', 'PLOTLY-LICENSE.txt'].map(file =>
+        copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
+      readFile(join(divergenceSource, 'index.html'), 'utf8')
+        .then(html => writeFile(join(divergenceOutput, 'index.html'), addSiteNavigation(html, 'etf-divergence'))),
       ...vixFiles.map(async file => {
         const destination = join(directory, 'vix', file);
         await mkdir(dirname(destination), { recursive: true });

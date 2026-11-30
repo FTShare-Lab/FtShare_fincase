@@ -28,5 +28,15 @@
     "entry": "/basis/",
     "source": "cases/basis/",
     "tags": ["股指期货", "基差"]
+  },
+  {
+    "id": "etf-divergence",
+    "title": "宽基 ETF 份额背离信号",
+    "description": "对照宽基 ETF 净申赎与指数涨跌，观察信号密度、资金来源及事件后表现。",
+    "author": "FtShare",
+    "data": "合成样例 · 日频",
+    "entry": "/cases/etf-divergence/",
+    "source": "cases/etf-divergence/",
+    "tags": ["ETF", "量化研究"]
   }
 ]
