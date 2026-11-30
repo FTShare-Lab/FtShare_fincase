@@ -33,6 +33,7 @@
     "cloud:restore": "node scripts/cloud-update.mjs restore"
   },
   "devDependencies": {
+    "echarts": "6.1.0",
     "esbuild": "0.28.2",
     "wrangler": "4.160.0"
   }

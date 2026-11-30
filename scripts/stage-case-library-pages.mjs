@@ -1,4 +1,6 @@
-import { copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { appendFile, copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
@@ -8,6 +10,7 @@ import { vixDisplay } from './lib/vix-display.mjs';
 import { addSiteNavigation } from './lib/site-navigation.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
+const requireEtf = createRequire(new URL('../cases/etf/package.json', import.meta.url));
 const vixFiles = [
   'style.css', 'math.js', 'data-status.js',
   'assets/ftai-mark.svg', 'assets/ECHARTS-LICENSE.txt',
@@ -20,6 +23,31 @@ async function requireFile(path) {
     throw new Error('缺少发布文件 ' + path);
   });
   if (!file.isFile()) throw new Error('发布文件须为普通文件 ' + path);
+}
+
+async function stageBasis(directory, cases) {
+  const { build } = requireEtf('esbuild');
+  const source = join(root, 'cases/basis/site');
+  const output = join(directory, 'basis');
+  const dependencies = join(root, 'cases/etf/node_modules');
+  const [{ outputFiles }, html] = await Promise.all([
+    build({ entryPoints: [join(source, 'app.js')], nodePaths: [dependencies],
+      bundle: true, write: false, format: 'esm', target: 'es2022', minify: true, legalComments: 'eof' }),
+    readFile(join(source, 'index.html'), 'utf8')
+  ]);
+  const [{ contents }] = outputFiles;
+  const bundle = 'app-' + createHash('sha256').update(contents).digest('hex').slice(0, 16) + '.js';
+  await Promise.all([
+    copyFile(join(source, 'basis.css'), join(output, 'basis.css')),
+    copyFile(join(source, 'sample.mjs'), join(output, 'sample.mjs')),
+    copyFile(join(dependencies, 'echarts/LICENSE'), join(output, 'ECHARTS-LICENSE.txt')),
+    copyFile(join(dependencies, 'echarts/NOTICE'), join(output, 'ECHARTS-NOTICE.txt')),
+    copyFile(join(dependencies, 'zrender/LICENSE'), join(output, 'ZRENDER-LICENSE.txt')),
+    copyFile(join(dependencies, 'echarts/node_modules/tslib/LICENSE.txt'), join(output, 'TSLIB-LICENSE.txt')),
+    writeFile(join(output, bundle), contents),
+    writeFile(join(output, 'index.html'), addSiteNavigation(html.replace('/basis/app.js', '/basis/' + bundle), 'basis', cases, 'basis-monitor')),
+    appendFile(join(directory, '_headers'), `/basis/${bundle}\n  Cache-Control: public, max-age=31536000, immutable\n`)
+  ]);
 }
 
 export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = join(root, 'dist') } = {}) {
@@ -56,10 +84,7 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     await Promise.all([
       writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow')),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
-      ...['basis.css', 'app.js', 'sample.mjs'].map(file =>
-        copyFile(join(root, 'cases/basis/site', file), join(directory, 'basis', file))),
-      readFile(join(root, 'cases/basis/site/index.html'), 'utf8')
-        .then(html => writeFile(join(directory, 'basis/index.html'), addSiteNavigation(html, 'basis', cases, 'basis-monitor'))),
+      stageBasis(directory, cases),
       ...['app.mjs', 'signal.mjs', 'sample.mjs', 'style.css', 'plotly.min.js', 'PLOTLY-LICENSE.txt'].map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
       readFile(join(divergenceSource, 'index.html'), 'utf8')

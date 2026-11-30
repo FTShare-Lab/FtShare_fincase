@@ -52,7 +52,13 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.equal((home.match(/<rect class="flow-bar/g) ?? []).length, 14);
   assert.doesNotMatch(home, /<iframe|echarts|\/api\//);
   assert.match(await read('etf/index.html'), /ETF 资金观测台/);
-  assert.match(await read('basis/index.html'), /合成样例/);
+  const basis = await read('basis/index.html');
+  assert.match(basis, /合成样例/);
+  assert.doesNotMatch(basis, /\/library\/home\.css|\/echarts\.min\.js/);
+  const basisBundle = basis.match(/src="\/basis\/(app-[a-f0-9]{16}\.js)"/)?.[1];
+  assert.ok(basisBundle);
+  assert.ok((await read('basis/' + basisBundle)).length < 0.65 * (await read('echarts.min.js')).length);
+  assert.ok((await read('_headers')).includes('/basis/' + basisBundle + '\n  Cache-Control: public, max-age=31536000, immutable'));
   const divergence = await read('cases/etf-divergence/index.html');
   assert.match(divergence, /宽基 ETF 份额背离信号/);
   assert.match(divergence, /合成样例/);
@@ -74,11 +80,20 @@ test('the official Pages package keeps case pages, the library catalog and the w
   function checkNavigation(html, active) {
     const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">([\s\S]+?)<\/nav>/)?.[1];
     assert.ok(nav);
-    const menu = nav.match(/<details class="ft-case-menu">\s*<summary class="ft-case-trigger">案例库<\/summary>([\s\S]+?)<\/details>/);
-    assert.ok(menu);
-    assert.deepEqual(linkPaths(menu[1]), ['/#case-library', ...caseRoutes]);
-    assert.deepEqual(linkPaths(nav.replace(menu[0], '')), ['/create', '/contribute/']);
-    assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
+    if (caseRoutes.includes(active)) {
+      const links = html.match(/<nav class="ft-side-cases" aria-label="案例导航">([\s\S]+?)<\/nav>/)?.[1];
+      assert.ok(links);
+      assert.deepEqual(linkPaths(links), caseRoutes);
+      assert.equal(links.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
+      assert.deepEqual(linkPaths(nav), ['/create', '/contribute/']);
+      assert.match(html, /aria-controls="ft-side" aria-expanded="false"/);
+    } else {
+      const menu = nav.match(/<details class="ft-case-menu">\s*<summary class="ft-case-trigger">案例库<\/summary>([\s\S]+?)<\/details>/);
+      assert.ok(menu);
+      assert.deepEqual(linkPaths(menu[1]), ['/#case-library', ...caseRoutes]);
+      assert.deepEqual(linkPaths(nav.replace(menu[0], '')), ['/create', '/contribute/']);
+      assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
+    }
     assert.match(html, /href="\/library\/navigation.css"/);
     assert.match(html, /<header class="ft-nav">[\s\S]+class="ft-nav-toggle" aria-controls="ft-site-links" aria-expanded="false"/);
     assert.equal((html.match(/体验 FtShare/g) ?? []).length, 1);
@@ -87,7 +102,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   for (const [file, active] of [['index.html', '/#case-library'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
     ['basis/index.html', '/basis/'], ['cases/etf-divergence/index.html', '/cases/etf-divergence/'],
     ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
-  for (const file of ['etf/index.html', 'vix/index.html']) {
+  for (const file of ['etf/index.html', 'vix/index.html', 'basis/index.html']) {
     const chartPage = await read(file);
     assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
     const sidebar = chartPage.match(/<aside class="ft-side"[\s\S]*?<\/aside>/)?.[0];

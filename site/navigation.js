@@ -14,7 +14,7 @@ function prefetch(link) {
 }
 
 const internalLink = target => target instanceof Element
-  ? target.closest('.ft-nav-links a, .case-card, .flow-preview a')
+  ? target.closest('.ft-nav-links a, .ft-side-cases a, .case-card, .flow-preview a')
   : null;
 document.addEventListener('pointerover', event => {
   const link = internalLink(event.target);
@@ -36,7 +36,7 @@ const navOpen = () => navToggle.getAttribute('aria-expanded') === 'true';
 
 function setNavOpen(open) {
   navToggle.setAttribute('aria-expanded', String(open));
-  if (!open) caseMenu.open = false;
+  if (!open && caseMenu) caseMenu.open = false;
 }
 
 navToggle.hidden = false;
@@ -45,12 +45,12 @@ mobile.addEventListener('change', () => setNavOpen(false));
 document.addEventListener('click', event => {
   if (!(event.target instanceof Element)) return;
   const link = event.target.closest('.ft-nav a');
-  if (!caseMenu.contains(event.target) || link) caseMenu.open = false;
+  if (caseMenu && (!caseMenu.contains(event.target) || link)) caseMenu.open = false;
   if (navOpen() && (!header.contains(event.target) || link)) setNavOpen(false);
 });
 header.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
-  if (caseMenu.open) {
+  if (caseMenu?.open) {
     event.preventDefault();
     caseMenu.open = false;
     caseMenu.querySelector('summary').focus();
@@ -67,7 +67,7 @@ if (sidebar) {
   const close = document.getElementById('ft-side-close');
   const backdrop = document.getElementById('ft-side-backdrop');
   const compact = matchMedia('(max-width: 940px)');
-  const desktopKey = 'ftshare:sidebar-folded';
+  const desktopKey = 'ftshare:case-sidebar-folded';
   const read = key => {
     try { return localStorage.getItem(key) === '1'; } catch { return false; }
   };
@@ -75,7 +75,7 @@ if (sidebar) {
     try { localStorage.setItem(key, folded ? '1' : '0'); } catch {}
   };
   let desktopFolded = read(desktopKey);
-  const rest = [...document.body.children].filter(node => ![sidebar, launch, backdrop].includes(node));
+  const rest = [...document.body.children].filter(node => node !== sidebar && node !== backdrop);
 
   function setOpen(open) {
     const drawer = compact.matches && open;

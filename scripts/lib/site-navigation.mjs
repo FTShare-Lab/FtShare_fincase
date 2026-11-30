@@ -7,54 +7,65 @@ const tools = [
   ['workbench', '/create', '工作台'],
   ['contribute', '/contribute/', '贡献指南']
 ];
+const chartDirectories = {
+  etf: /<nav class="chart-directory"[\s\S]*?<\/nav>/,
+  vix: /<nav id="vixNav"[\s\S]*?<\/nav>/,
+  basis: /<nav class="basis-page-links"[\s\S]*?<\/nav>/
+};
 const characters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = value => value.replace(/[&<>"']/g, character => characters[character]);
 
 export function addSiteNavigation(html, section, cases, activeCaseId) {
-  const side = section === 'etf' || section === 'vix';
+  const side = Boolean(activeCaseId);
   const current = isCurrent => isCurrent ? ' aria-current="page"' : '';
   const brand = '<a class="ft-nav-brand" href="/" aria-label="FtShare 案例库首页"><span class="ft-nav-mark" aria-hidden="true"><i></i><i></i><i></i></span>FtShare</a>';
+  const caseLinks = cases.map(item => `<a href="${item.entry}"${current(item.id === activeCaseId)}>${escapeHtml(item.title)}</a>`).join('\n');
   const siteLinks = `<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">
-    <details class="ft-case-menu">
+    ${side ? '' : `<details class="ft-case-menu">
       <summary class="ft-case-trigger">案例库</summary>
       <div class="ft-case-list">
         <a class="ft-case-overview" href="/#case-library"${current(section === 'home')}>查看全部案例</a>
-        ${cases.map(item => `<a href="${item.entry}"${current(item.id === activeCaseId)}>${escapeHtml(item.title)}</a>`).join('\n')}
+        ${caseLinks}
       </div>
-    </details>
+    </details>`}
     ${tools.map(([name, path, label]) => `<a class="ft-nav-${name}" href="${path}"${current(section === name)}>${label}</a>`).join('\n')}
   </nav>`;
   const github = '<a href="https://github.com/FTShare-Lab/FtShare_fincase">GitHub</a>';
   const product = section === 'etf' ? 'a-share-etf-board' : section === 'vix' ? 'a-share-vix-board' : 'fincase-' + section;
   const experience = `<a data-ftshare-link="header_cta" href="https://ftai.chat/ftshare?utm_source=${product}&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem&amp;utm_content=header_cta" target="_blank" rel="noopener noreferrer">体验 FtShare <span aria-hidden="true">↗</span></a>`;
   let chartLinks = '';
-  if (side) {
+  if (section === 'etf' || section === 'vix') {
     html = html.replace(/<a class="official(?:-link)?"[^>]*href="https:\/\/ftai\.chat\/ftshare[^"]*"[^>]*>\s*即刻体验 FtShare[\s\S]*?<\/a>/, '');
-    const source = section === 'etf' ? /<nav class="chart-directory"[\s\S]*?<\/nav>/ : /<nav id="vixNav"[\s\S]*?<\/nav>/;
-    html = html.replace(source, match => { chartLinks = match; return ''; });
+  }
+  if (chartDirectories[section]) {
+    html = html.replace(chartDirectories[section], match => { chartLinks = match; return ''; });
     if (!chartLinks) throw new Error('Missing chart directory for ' + section);
     if (section === 'etf') html = html.replace(/<aside class="chart-sidebar"[\s\S]*?<\/aside>/, '')
       .replace(/<button class="nav-backdrop"[^>]*><\/button>/, '')
       .replace(/<nav class="section-nav"[\s\S]*?<\/nav>/, '');
   }
+  const launch = `<button id="ft-side-launch" class="ft-side-button" type="button" aria-controls="ft-side" aria-expanded="false" aria-label="展开案例导航" hidden>
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg>案例
+  </button>`;
   const nav = `<header class="ft-nav">
     <div class="ft-nav-inner ft-site-width">
       ${brand}
+      ${side ? launch : ''}
       <button class="ft-nav-toggle" aria-controls="ft-site-links" aria-expanded="false" type="button" hidden>
         <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>菜单
       </button>
       ${siteLinks}
     </div>
   </header>`;
-  const sidebar = `<button id="ft-side-launch" class="ft-side-button" type="button" aria-controls="ft-side" aria-expanded="false" aria-label="展开图表目录" hidden>
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg>
-  </button>
-  <div class="ft-side-backdrop" id="ft-side-backdrop" hidden></div>
+  const sidebar = `<div class="ft-side-backdrop" id="ft-side-backdrop" hidden></div>
   <aside class="ft-side" id="ft-side" aria-labelledby="ft-side-title">
-    <div class="ft-side-head"><strong id="ft-side-title">图表目录</strong><button id="ft-side-close" class="ft-side-button" type="button" aria-label="收起图表目录" hidden>
+    <div class="ft-side-head"><strong id="ft-side-title">案例库</strong><button id="ft-side-close" class="ft-side-button" type="button" aria-label="收起案例导航" hidden>
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12m5-9-3 3 3 3"/></svg>
     </button></div>
-    <div class="ft-side-scroll">${chartLinks}</div>
+    <div class="ft-side-scroll">
+      <nav class="ft-side-cases" aria-label="案例导航">${caseLinks}</nav>
+      ${chartLinks ? `<div class="ft-side-charts"><p>图表目录</p>${chartLinks}</div>` : ''}
+    </div>
   </aside>`;
   const footer = `<footer class="ft-footer">
     <div class="ft-site-width ft-footer-inner"><a class="ft-footer-brand" href="/">FtShare</a>${github}${experience}</div>
