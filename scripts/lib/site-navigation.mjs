@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile } from 'node:fs/promises';
+import { copyFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -18,17 +18,20 @@ export const escapeHtml = value => value.replace(/[&<>"']/g, character => charac
 export function addSiteNavigation(html, section, cases, activeCaseId) {
   const side = Boolean(activeCaseId);
   const current = isCurrent => isCurrent ? ' aria-current="page"' : '';
-  const brand = '<a class="ft-nav-brand" href="/" aria-label="FtShare 案例库首页"><span class="ft-nav-mark" aria-hidden="true"><i></i><i></i><i></i></span>FtShare</a>';
+  const brand = '<a class="ft-nav-brand" href="/" aria-label="FtShare · ETF 资金观测台"><span class="ft-nav-mark" aria-hidden="true"><i></i><i></i><i></i></span>FtShare</a>';
   const caseLinks = cases.map(item => `<a href="${item.entry}"${current(item.id === activeCaseId)}>${escapeHtml(item.title)}</a>`).join('\n');
+  const caseGroup = kind => cases.filter(item => item.kind === kind).map(item => `<a href="${item.entry}"${current(item.id === activeCaseId)}>
+    <span>${escapeHtml(item.title)}</span>${kind === 'community' ? `<small>${escapeHtml(item.author)}</small>` : ''}</a>`).join('\n');
+  const community = caseGroup('community');
+  const toolLinks = tools.map(([name, path, label]) => `<a class="ft-nav-${name}" href="${path}"${current(section === name)}>${label}</a>`).join('\n');
   const siteLinks = `<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">
     ${side ? '' : `<details class="ft-case-menu">
       <summary class="ft-case-trigger">案例库</summary>
       <div class="ft-case-list">
-        <a class="ft-case-overview" href="/#case-library"${current(section === 'home')}>查看全部案例</a>
         ${caseLinks}
       </div>
     </details>`}
-    ${tools.map(([name, path, label]) => `<a class="ft-nav-${name}" href="${path}"${current(section === name)}>${label}</a>`).join('\n')}
+    ${toolLinks}
   </nav>`;
   const github = '<a href="https://github.com/FTShare-Lab/FtShare_fincase">GitHub</a>';
   const product = section === 'etf' ? 'a-share-etf-board' : section === 'vix' ? 'a-share-vix-board' : 'fincase-' + section;
@@ -59,13 +62,17 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
   </header>`;
   const sidebar = `<div class="ft-side-backdrop" id="ft-side-backdrop" hidden></div>
   <aside class="ft-side" id="ft-side" aria-labelledby="ft-side-title">
-    <div class="ft-side-head"><strong id="ft-side-title">案例库</strong><button id="ft-side-close" class="ft-side-button" type="button" aria-label="收起案例导航" hidden>
+    <div class="ft-side-head">${brand}<button id="ft-side-close" class="ft-side-button" type="button" aria-label="收起案例导航" hidden>
       <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12m5-9-3 3 3 3"/></svg>
     </button></div>
     <div class="ft-side-scroll">
-      <nav class="ft-side-cases" aria-label="案例导航">${caseLinks}</nav>
-      ${chartLinks ? `<div class="ft-side-charts"><p>图表目录</p>${chartLinks}</div>` : ''}
+      <nav class="ft-side-cases" aria-label="案例导航"><p id="ft-side-title">案例库</p>
+        ${caseGroup('local')}
+        ${community ? `<p>社区案例</p>${community}` : ''}
+      </nav>
+      ${chartLinks ? `<details class="ft-side-charts"><summary>当前看板图表</summary>${chartLinks}</details>` : ''}
     </div>
+    <nav class="ft-side-tools" aria-label="工作台与贡献">${toolLinks}</nav>
   </aside>`;
   const footer = `<footer class="ft-footer">
     <div class="ft-site-width ft-footer-inner"><a class="ft-footer-brand" href="/">FtShare</a>${github}${experience}</div>
@@ -81,8 +88,4 @@ export async function copyNavigationAssets(output) {
   const dest = join(output, 'library');
   await mkdir(dest, { recursive: true });
   await Promise.all(['navigation.css', 'navigation.js'].map(name => copyFile(join(directory, name), join(dest, name))));
-}
-
-export function inlineNavigationCSS() {
-  return readFile(join(directory, 'navigation.css'), 'utf8');
 }

@@ -14,7 +14,7 @@ function prefetch(link) {
 }
 
 const internalLink = target => target instanceof Element
-  ? target.closest('.ft-nav-links a, .ft-side-cases a, .case-card, .flow-preview a')
+  ? target.closest('.ft-nav-links a, .ft-side-cases a, .ft-side-tools a')
   : null;
 document.addEventListener('pointerover', event => {
   const link = internalLink(event.target);
@@ -67,7 +67,7 @@ if (sidebar) {
   const close = document.getElementById('ft-side-close');
   const backdrop = document.getElementById('ft-side-backdrop');
   const compact = matchMedia('(max-width: 940px)');
-  const desktopKey = 'ftshare:case-sidebar-folded';
+  const desktopKey = 'ftshare:dashboard-sidebar-folded';
   const read = key => {
     try { return localStorage.getItem(key) === '1'; } catch { return false; }
   };
@@ -76,6 +76,10 @@ if (sidebar) {
   };
   let desktopFolded = read(desktopKey);
   const rest = [...document.body.children].filter(node => node !== sidebar && node !== backdrop);
+  const chartDirectory = sidebar.querySelector('.ft-side-charts');
+  if (chartDirectory && location.hash) {
+    chartDirectory.open = [...chartDirectory.querySelectorAll('a')].some(link => link.hash === location.hash);
+  }
 
   function setOpen(open) {
     const drawer = compact.matches && open;

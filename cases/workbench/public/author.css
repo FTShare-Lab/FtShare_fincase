@@ -42,6 +42,10 @@ p { line-height: 1.55; }
 .preview-chart[data-panels="2"] { height: 460px; }
 .preview-note, .feedback { color: var(--muted); font-size: .9rem; }
 .preview-note { margin: 5px 0 0; }
+.community-page { width: 100%; }
+.community-heading { padding: clamp(18px, 3vw, 34px); margin-bottom: 20px; background: #e4efed; border: 1px solid var(--line); border-radius: 10px; }
+.community-heading p { margin: 8px 0 0; overflow-wrap: anywhere; }
+.community-byline a { display: inline-flex; margin-left: 12px; text-decoration: underline; text-underline-offset: 3px; }
 .contribution-section { margin-top: 20px; max-width: 680px; }
 .contribution-section form { display: grid; gap: 10px; }
 .contribution-section label { display: grid; gap: 5px; }

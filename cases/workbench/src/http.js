@@ -12,6 +12,7 @@ export const assetFiles = [
   ['/drafts.js', 'drafts.js', 'application/javascript'],
   ['/preview-render.js', 'preview-render.js', 'application/javascript'],
   ['/case-export.js', 'case-export.js', 'application/javascript'],
+  ['/community-case.js', 'community-case.js', 'application/javascript'],
   ['/view-config.js', 'view-config.js', 'application/javascript'],
   ['/author.css', 'author.css', 'text/css'],
   ['/legacy', 'index.html', 'text/html'],

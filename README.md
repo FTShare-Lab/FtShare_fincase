@@ -28,7 +28,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 
 ## 项目目录
 
-- `site/` 存放案例库首页、贡献页和案例目录。
+- `site/` 存放共享侧栏、贡献页和内置案例目录。
 - `cases/etf/`：ETF 看板源码、示例、截图和部署说明。
 - `cases/vix/`：VIX 看板产品入口。
 - `cases/basis/` 存放股指期货基差看板与合成样例。
@@ -37,7 +37,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。
 
-从仓库根目录运行 `node scripts/build-case-library.mjs`，生成案例库静态页面、目录和单文件预览。单文件预览的宽基 ETF 图表使用合成样例。正式发布时，首页图表从当次 ETF 日度归档提取最近 14 个交易日，缺失日期留空。
+站点根路径直接展示 ETF 资金观测台，其他看板通过左侧案例导航切换。运行 `node scripts/build-case-library.mjs` 可以校验社区配置并生成案例目录。完整网站使用下方的 Pages 构建流程。
 
 ### 生成案例库 Pages 候选包
 
@@ -49,7 +49,7 @@ npm --prefix cases/etf run build
 node scripts/stage-case-library-pages.mjs --vix <VIX发布目录>
 ```
 
-命令返回新生成的 `dist/case-library-pages-*` 目录。候选包涵盖首页、贡献页、ETF、VIX、基差和样例工作台。案例目录接口 `/api/cases` 从 `site/cases.json` 生成，工作台的 Agent API 入口为 `/api`。正式校验使用现行的授权 ETF 快照和 VIX 发布产物。默认 ETF 构建为演示数据，基差页和工作台使用合成样例。
+命令返回新生成的 `dist/case-library-pages-*` 目录。案例目录接口 `/api/cases` 合并 `site/cases.json` 的内置案例和 `cases/` 下的社区配置，工作台的 Agent API 入口为 `/api`。定时发布使用合并到 `main` 的社区配置，测试站与正式站复用同一份配置提交与行情归档。默认 ETF 构建为演示数据，基差页和工作台使用合成样例。
 
 ## 参与贡献
 

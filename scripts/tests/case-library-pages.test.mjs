@@ -6,24 +6,31 @@ import { pathToFileURL } from 'node:url';
 import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import { contributionFiles } from '../../cases/workbench/public/case-export.js';
+import { createEngine } from '../../cases/workbench/src/engine.js';
 import { stageCaseLibraryPages } from '../stage-case-library-pages.mjs';
-import { renderFlowPreview } from '../lib/flow-preview.mjs';
-
-test('the home chart stops at the archived date and leaves incomplete days blank', () => {
-  const homeChart = renderFlowPreview({ latest_flow_date: '2026-11-26', broad: {
-    dates: ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'], total: [-115.3, 462.8, null, 99]
-  } });
-  assert.match(homeChart, /<strong>—<\/strong> 亿元/);
-  assert.match(homeChart, /2026-11-26<\/time> 日度归档/);
-  assert.match(homeChart, /1 个交易日数据缺失/);
-  assert.equal((homeChart.match(/<rect /g) ?? []).length, 2);
-  assert.doesNotMatch(homeChart, /2026-11-27/);
-  assert.match(renderFlowPreview(), /资金数据暂不可用/);
-});
+import { loadCommunityCases } from '../lib/community-cases.mjs';
 
 test('the official Pages package keeps case pages, the library catalog and the workbench', async t => {
   const fixture = await mkdtemp(join(tmpdir(), 'ftshare-case-library-'));
   t.after(() => rm(fixture, { recursive: true, force: true }));
+  const merged = join(fixture, 'merged');
+  const engine = await createEngine();
+  const example = engine.resolve(engine.catalog.presets.find(preset => preset.id === 'etf').config);
+  const exported = contributionFiles(example, { slug: 'etf-example', author: '案例作者', description: '测试社区配置。' });
+  for (const [name, content] of Object.entries(exported)) {
+    const file = join(merged, name);
+    await mkdir(dirname(file), { recursive: true });
+    await writeFile(file, content);
+  }
+  const communityDirectory = join(merged, 'cases');
+  const communityPath = join(communityDirectory, 'etf-example');
+  await writeFile(join(communityPath, 'unpublished.js'), 'throw new Error("not part of a contribution");');
+  await rm(join(communityPath, 'case.json'));
+  assert.equal((await loadCommunityCases(communityDirectory, new Set()))[0].author, '案例作者');
+  await writeFile(join(communityPath, 'case.json'), exported['cases/etf-example/case.json']);
+  await writeFile(join(communityPath, 'view.json'), JSON.stringify({ ...example.config, records: [] }));
+  await assert.rejects(loadCommunityCases(communityDirectory, new Set()), /不能包含数据明细/);
+  await writeFile(join(communityPath, 'view.json'), exported['cases/etf-example/view.json']);
   const vixDirectory = join(fixture, 'vix');
   const day = '2026-11-27';
   const archivedVix = { calendar: [day], minDate: day, asOf: day,
@@ -44,14 +51,17 @@ test('the official Pages package keeps case pages, the library catalog and the w
     await writeFile(path, content);
   }
 
-  const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture });
+  const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture, communityDirectory });
   const read = path => readFile(join(directory, path), 'utf8');
   const home = await read('index.html');
-  assert.match(home, /<h1 id="hero-title">金融数据看板<\/h1>/);
-  assert.match(home, /<figure class="flow-chart">/);
-  assert.equal((home.match(/<rect class="flow-bar/g) ?? []).length, 14);
-  assert.doesNotMatch(home, /<iframe|echarts|\/api\//);
-  assert.match(await read('etf/index.html'), /ETF 资金观测台/);
+  assert.match(home, /<h1>ETF 资金观测台/);
+  assert.equal(home.replace(/<script>if \(new URLSearchParams[\s\S]+?<\/script>\n/, ''), await read('etf/index.html'));
+  const community = await read('cases/etf-example/index.html');
+  assert.match(community, /作者 <strong>案例作者<\/strong>/);
+  const rendered = JSON.parse(community.match(/id="case-board" type="application\/json">([^<]+)<\/script>/)[1]);
+  assert.deepEqual(rendered.config, example.config);
+  assert.ok(rendered.charts.some(chart => chart.data.series.length));
+  await assert.rejects(read('cases/etf-example/unpublished.js'), { code: 'ENOENT' });
   const basis = await read('basis/index.html');
   assert.match(basis, /合成样例/);
   assert.doesNotMatch(basis, /\/library\/home\.css|\/echarts\.min\.js/);
@@ -75,7 +85,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
   assert.match(await read('contribute/index.html'), /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
-  const caseRoutes = ['/etf/', '/vix/', '/basis/', '/cases/etf-divergence/'];
+  const caseRoutes = ['/etf/', '/vix/', '/basis/', '/cases/etf-divergence/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
     const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">([\s\S]+?)<\/nav>/)?.[1];
@@ -90,7 +100,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     } else {
       const menu = nav.match(/<details class="ft-case-menu">\s*<summary class="ft-case-trigger">案例库<\/summary>([\s\S]+?)<\/details>/);
       assert.ok(menu);
-      assert.deepEqual(linkPaths(menu[1]), ['/#case-library', ...caseRoutes]);
+      assert.deepEqual(linkPaths(menu[1]), caseRoutes);
       assert.deepEqual(linkPaths(nav.replace(menu[0], '')), ['/create', '/contribute/']);
       assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
     }
@@ -99,27 +109,26 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.equal((html.match(/体验 FtShare/g) ?? []).length, 1);
     assert.match(html, /<footer class="ft-footer">[\s\S]*href="https:\/\/ftai\.chat\/ftshare\?/);
   }
-  for (const [file, active] of [['index.html', '/#case-library'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
-    ['basis/index.html', '/basis/'], ['cases/etf-divergence/index.html', '/cases/etf-divergence/'],
+  for (const [file, active] of [['index.html', '/etf/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
+    ['basis/index.html', '/basis/'], ['cases/etf-divergence/index.html', '/cases/etf-divergence/'], ['cases/etf-example/index.html', '/cases/etf-example/'],
     ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
   for (const file of ['etf/index.html', 'vix/index.html', 'basis/index.html']) {
     const chartPage = await read(file);
     assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
     const sidebar = chartPage.match(/<aside class="ft-side"[\s\S]*?<\/aside>/)?.[0];
-    assert.match(sidebar, /图表目录/);
+    assert.match(sidebar, /当前看板图表/);
     assert.doesNotMatch(sidebar, /全站导航/);
     assert.doesNotMatch(chartPage, /class="(?:section-nav|chart-sidebar)"/);
   }
 
   let redirect;
-  runInNewContext(await read('library/home.js'), {
-    document: { body: { dataset: { etfAnchors: home.match(/data-etf-anchors="([^"]+)"/)[1] } } },
+  const legacyScript = home.match(/<script>(if \(new URLSearchParams[\s\S]+?)<\/script>/)[1];
+  runInNewContext(legacyScript, {
     URLSearchParams,
     location: { hash: '#radar', search: '?utm_source=github', replace: url => { redirect = url; } }
   });
-  assert.equal(redirect, '/etf/?utm_source=github#radar');
-  runInNewContext(await read('library/home.js'), {
-    document: { body: { dataset: { etfAnchors: 'radar' } } },
+  assert.equal(redirect, undefined);
+  runInNewContext(legacyScript, {
     URLSearchParams,
     location: { hash: '', search: '?view=existing-share', replace: url => { redirect = url; } }
   });
@@ -139,7 +148,8 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const data = await catalog.json();
   assert.equal(data.repository, 'https://github.com/FTShare-Lab/FtShare_fincase');
   assert.deepEqual(data.cases.map(item => item.entry), caseRoutes);
-  for (const entry of data.cases) {
+  assert.equal(data.cases.at(-1).author, '案例作者');
+  for (const entry of data.cases.filter(item => item.preview)) {
     assert.ok(!home.includes(`src="${entry.preview}"`));
     const image = await readFile(join(directory, entry.preview));
     assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
@@ -177,7 +187,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const legacySearch = new URL(legacy.viewUrl, origin).search;
   assert.match(await (await request('/workbench' + legacySearch)).text(), /src="\/app.js"/);
   const exportFiles = contributionFiles(board, { slug: 'etf-example', author: 'FtShare', description: '验证样例贡献包' });
-  assert.deepEqual(Object.keys(exportFiles), ['cases/etf-example/README.md', 'cases/etf-example/view.json']);
+  assert.deepEqual(Object.keys(exportFiles), ['cases/etf-example/README.md', 'cases/etf-example/view.json', 'cases/etf-example/case.json']);
   assert.deepEqual(JSON.parse(exportFiles['cases/etf-example/view.json']), board.config);
   assert.equal((await resolveView({ ...board.config, records: [{ nav: 123 }] })).status, 422);
   assert.throws(() => contributionFiles(board,

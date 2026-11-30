@@ -2,7 +2,7 @@
 
 欢迎通过 Issue 和 Pull Request（PR，合并请求）改进 FtShare 金融应用案例。文档修正、问题复现、图表与交互优化、计算测试和新案例都可以参与。
 
-官网入口为 [FtShare 看板库](https://etf.jtxaionline.com/)。审核后准备在官网展示的案例，可通过同一个 PR 更新 `site/cases.json`，填写标题、研究问题、作者、数据状态及站内入口。
+官网直接打开 [ETF 资金观测台](https://etf.jtxaionline.com/)，左侧列出内置与社区案例。工作台导出的社区案例合并到 `main` 后，会在下一次网站发布时自动进入侧栏，页面保留作者署名。
 
 **外部用户无需加入 FTShare-Lab 组织，也无需原仓库写权限。** 将仓库 Fork 到自己的账号，在自己的分支提交修改，再向原仓库的 `main` 发起 PR 即可。维护者审核后决定是否合并；提交 PR 不会直接改动主分支或正式网站。[GitHub 官方贡献流程](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
 
@@ -10,10 +10,10 @@
 
 | 内容 | 位置与要求 |
 |---|---|
-| 看板库首页与贡献流程 | `site/`、根目录 `README.md` 和 `CONTRIBUTING.md` |
+| 案例导航与贡献流程 | `site/`、根目录 `README.md` 和 `CONTRIBUTING.md` |
 | ETF 看板代码、文档与测试 | `cases/etf/`；同时阅读 [ETF 案例贡献指南](cases/etf/CONTRIBUTING.md) |
 | VIX 产品介绍 | 当前仅公开 `cases/vix/README.md` 产品入口，未包含 VIX 实现源码 |
-| 新增社区看板 | 在 `cases/<case-name>/` 提交工作台导出的 `view.json` 和 README。用工作台导入配置做复现检查 |
+| 新增社区看板 | 在 `cases/<case-name>/` 提交工作台导出的 `view.json`、`case.json` 和 `README.md`。用工作台导入配置做复现检查 |
 
 一次 PR 尽量围绕一个问题。涉及较大功能或计算口径调整时，建议先开 Issue 说明方案，便于讨论范围。
 
@@ -131,6 +131,6 @@ git push -u origin docs/improve-readme
 
 ## 数据与安全边界
 
-社区看板使用工作台内置的模拟样例。通过「预览看板 → 准备贡献」下载配置包，解压到 Fork 的仓库根目录，再提交 PR。包内只有 `view.json` 和 `README.md`。请勿附带原始行情、表格、私有快照、运行归档、API Key 或账号信息。案例的代码许可不自动包含行情数据的再分发授权。
+社区看板使用工作台内置的模拟样例。通过「预览看板 → 准备贡献」下载配置包，解压到 Fork 的仓库根目录，再提交 PR。`view.json` 保存看板配置，`case.json` 保存作者和简介，`README.md` 用于 GitHub 展示。旧版导出包沿用 README 中的简介和作者行。合并前可运行 `node scripts/build-case-library.mjs` 校验案例，发布后可从左侧侧栏或 `/cases/<case-name>/` 打开。请勿附带原始行情、表格、私有快照、运行归档、API Key 或账号信息。案例的代码许可不自动包含行情数据的再分发授权。
 
 普通问题可通过 [Issues](https://github.com/FTShare-Lab/FtShare_fincase/issues) 反馈；涉及凭据或安全问题，按 [安全说明](SECURITY.md) 处理，不在公开 Issue 或 PR 中粘贴敏感内容。

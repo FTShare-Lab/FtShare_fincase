@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { appendFile, copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath, pathToFileURL } from 'node:url';
+import { fileURLToPath } from 'node:url';
 import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary } from './build-case-library.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
@@ -50,7 +50,7 @@ async function stageBasis(directory, cases) {
   ]);
 }
 
-export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = join(root, 'dist') } = {}) {
+export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = join(root, 'dist'), communityDirectory } = {}) {
   const [vixHtml, vixApp, data] = await Promise.all(['index.html', 'app.js', 'data/board.json']
     .map(file => readFile(join(vixDirectory, file), 'utf8')));
   const vix = vixDisplay(JSON.parse(data));
@@ -75,14 +75,14 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const divergenceSource = join(root, divergenceRoute, 'site');
     const divergenceOutput = join(directory, divergenceRoute);
     await mkdir(divergenceOutput, { recursive: true });
-    const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
-    // The workbench build replaces this entrypoint later, so keep this import separate.
-    const { default: etfWorker } = await import(pathToFileURL(join(directory, '_worker.js')).href + '?flow-preview');
-    const flow = await etfWorker.fetch(new Request('https://etf.jtxaionline.com/api/board'));
-    if (!flow.ok) throw new Error('无法读取已构建的 ETF 日度数据');
-    const cases = await buildCaseLibrary(directory, { flowBoard: await flow.json() });
+    const [etfHtml, entryScript] = await Promise.all([
+      readFile(join(directory, 'index.html'), 'utf8'), readFile(join(root, 'site/entry.js'), 'utf8')
+    ]);
+    const cases = await buildCaseLibrary(directory, { communityDirectory });
+    const etfPage = addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow');
     await Promise.all([
-      writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow')),
+      writeFile(join(directory, 'index.html'), etfPage.replace('<meta name="viewport"', () => `<script>${entryScript}</script>\n<meta name="viewport"`)),
+      writeFile(join(directory, 'etf/index.html'), etfPage),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       stageBasis(directory, cases),
       ...['app.mjs', 'signal.mjs', 'sample.mjs', 'style.css', 'plotly.min.js', 'PLOTLY-LICENSE.txt'].map(file =>
@@ -124,5 +124,6 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   if (flag !== '--vix' || !directory || rest.length) {
     throw new Error('用法 node scripts/stage-case-library-pages.mjs --vix <VIX 发布目录>');
   }
-  console.log(JSON.stringify(await stageCaseLibraryPages(resolve(directory))));
+  const communityDirectory = process.env.FINCASE_COMMUNITY_DIR;
+  console.log(JSON.stringify(await stageCaseLibraryPages(resolve(directory), { communityDirectory })));
 }

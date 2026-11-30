@@ -1,6 +1,21 @@
+import { requireViewConfig } from './view-config.js';
+
 const slugPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
-const reserved = new Set(['etf-flow', 'vix-watch', 'basis', 'basis-monitor', 'index-futures-basis', 'workbench']);
+const reserved = new Set(['etf', 'etf-flow', 'vix', 'vix-watch', 'basis', 'basis-monitor', 'etf-divergence', 'index-futures-basis', 'workbench']);
 const encode = new TextEncoder();
+
+export function validateCaseSlug(slug) {
+  if (!slugPattern.test(slug) || slug.length > 64 || reserved.has(slug)) throw new Error('请填写新的英文案例标识。');
+}
+
+export function readCaseMetadata(fields) {
+  const author = typeof fields?.author === 'string' ? fields.author.trim() : '';
+  const description = typeof fields?.description === 'string' ? fields.description.trim() : '';
+  if (!author || author.length > 48 || !description || description.length > 140 || /[\r\n]/.test(author)) {
+    throw new Error('请填写作者署名和看板简介。');
+  }
+  return { author, description };
+}
 
 export function canContribute(output) {
   const series = output.charts.flatMap(item => item.data.series);
@@ -11,17 +26,16 @@ export function canContribute(output) {
 export function contributionFiles(output, fields) {
   if (!canContribute(output)) throw new Error('案例包只支持有图可预览的模拟样例。');
   const slug = fields.slug.trim();
-  const author = fields.author.trim();
-  const description = fields.description.trim();
-  if (!slugPattern.test(slug) || slug.length > 64 || reserved.has(slug)) throw new Error('请填写新的英文案例标识。');
-  if (!author || author.length > 48 || !description || description.length > 140) throw new Error('请填写作者署名和看板简介。');
+  validateCaseSlug(slug);
+  const { author, description } = readCaseMetadata(fields);
   const config = requireViewConfig(output.config);
   const title = config.title;
   const path = 'cases/' + slug + '/';
   const files = {
     [path + 'README.md']: '# ' + title + '\n\n' + description + '\n\n作者 · ' + author +
       '\n\n在 [FtShare 工作台](https://etf.jtxaionline.com/workbench) 导入 view.json 预览。图表使用工作台内置的模拟样例。\n',
-    [path + 'view.json']: JSON.stringify(config) + '\n'
+    [path + 'view.json']: JSON.stringify(config) + '\n',
+    [path + 'case.json']: JSON.stringify({ author, description }, null, 2) + '\n'
   };
   if (encode.encode(files[path + 'view.json']).length > 8192) {
     throw new Error('看板配置超过 8 KiB。请减少图表或公式。');
@@ -83,4 +97,3 @@ export function zipFiles(files) {
   e.setUint32(16, offset, true);
   return new Blob([...local, ...directory, end], { type: 'application/zip' });
 }
-import { requireViewConfig } from './view-config.js';
