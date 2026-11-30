@@ -50,7 +50,7 @@ export function drawSignalChart({ dates, name, prices, markers, flows, ranks, th
   const margins = { left: 52, right: 38 };
   // Leave a gutter for each axis title and the previous panel's lowest tick.
   const groups = [
-    { ...margins, top: 86, height: 224 },
+    { ...margins, top: 102, height: 208 },
     { ...margins, top: 356, height: 98 },
     { ...margins, top: 500, bottom: 72 }
   ];
