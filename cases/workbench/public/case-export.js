@@ -1,8 +1,6 @@
 const slugPattern = /^[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const reserved = new Set(['etf-flow', 'vix-watch', 'basis', 'basis-monitor', 'index-futures-basis', 'workbench']);
 const encode = new TextEncoder();
-const escapeHtml = value => value.replace(/[&<>"']/g, char =>
-  ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
 
 export function canContribute(output) {
   const series = output.charts.flatMap(item => item.data.series);
@@ -10,50 +8,23 @@ export function canContribute(output) {
     && output.charts.some(item => item.data.status !== 'empty' && item.data.series.length);
 }
 
-export function contributionFiles(output, fields, assets) {
+export function contributionFiles(output, fields) {
   if (!canContribute(output)) throw new Error('案例包只支持有图可预览的模拟样例。');
   const slug = fields.slug.trim();
   const author = fields.author.trim();
   const description = fields.description.trim();
   if (!slugPattern.test(slug) || slug.length > 64 || reserved.has(slug)) throw new Error('请填写新的英文案例标识。');
   if (!author || author.length > 48 || !description || description.length > 140) throw new Error('请填写作者署名和看板简介。');
-  const title = output.config.title;
-  const charts = output.charts.filter(item => item.data.series.length);
-  const metadata = {
-    id: slug, title, description, tags: [], author, kind: 'local', entry: 'index.html', data: '模拟样例',
-    charts: charts.map((item, index) => ({ id: 'chart-' + (index + 1), label: item.config.title.slice(0, 40) }))
-  };
+  const config = requireViewConfig(output.config);
+  const title = config.title;
   const path = 'cases/' + slug + '/';
   const files = {
-    [path + 'case.json']: JSON.stringify(metadata, null, 2) + '\n',
     [path + 'README.md']: '# ' + title + '\n\n' + description + '\n\n作者 · ' + author +
-      '\n\n示例由 FtShare 可视化工作台生成。图表使用模拟样例，可公开分发。\n',
-    [path + 'site/index.html']: `<!doctype html>
-<html lang="zh-CN">
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>${escapeHtml(title)}</title>
-<link rel="stylesheet" href="./style.css">
-<script defer src="/echarts.min.js"></script>
-<script type="module" src="./app.js"></script>
-<main class="author-wrap author-main">
-<h1 id="title">${escapeHtml(title)}</h1><p class="muted" id="summary">模拟样例</p>
-<p class="feedback" id="status" role="status"></p>
-<section class="preview-charts" id="charts"></section>
-</main>
-</html>
-`,
-    [path + 'site/app.js']: "import { renderPreview } from './preview-render.js';\n" +
-      "const el = id => document.getElementById(id);\n" +
-      "try { const response = await fetch('./board.json'); if (!response.ok) throw new Error();\n" +
-      "renderPreview(await response.json(), el('title'), el('summary'), el('charts'));\n" +
-      "} catch { el('status').textContent = '看板数据暂不可用。'; }\n",
-    [path + 'site/board.json']: JSON.stringify({ config: output.config, charts }) + '\n',
-    [path + 'site/style.css']: assets.css,
-    [path + 'site/charts.js']: assets.charts,
-    [path + 'site/preview-render.js']: assets.render
+      '\n\n在 [FtShare 工作台](https://etf.jtxaionline.com/workbench) 导入 view.json 预览。图表使用工作台内置的模拟样例。\n',
+    [path + 'view.json']: JSON.stringify(config) + '\n'
   };
-  if (Object.values(files).reduce((size, value) => size + encode.encode(value).length, 0) > 640_000) {
-    throw new Error('案例包超过 640 KB。请减少图表或缩短日期区间。');
+  if (encode.encode(files[path + 'view.json']).length > 8192) {
+    throw new Error('看板配置超过 8 KiB。请减少图表或公式。');
   }
   return files;
 }
@@ -112,3 +83,4 @@ export function zipFiles(files) {
   e.setUint32(16, offset, true);
   return new Blob([...local, ...directory, end], { type: 'application/zip' });
 }
+import { requireViewConfig } from './view-config.js';

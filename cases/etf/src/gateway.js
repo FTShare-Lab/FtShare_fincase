@@ -4,7 +4,7 @@ import { createDemoService } from './server/demo.js';
 import { createReadOnlyService, UPDATE_POLICY } from './server/read-only.js';
 export function createGateway({ assets = typeof ASSETS === "undefined" ? {} : ASSETS, seed = typeof SEED === "undefined" ? undefined : SEED, service } = {}) {
   const data = service || (seed.demo ? createDemoService(seed) : createReadOnlyService(seed));
-  const json = (value, status=200) => new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-data-provider':value.provider||'FTShare'}});
+  const json = (value, status=200) => new Response(JSON.stringify(value),{status,headers:{'content-type':'application/json; charset=utf-8','cache-control':'no-store','x-content-type-options':'nosniff','x-robots-tag':'noindex, nofollow','x-data-provider':value.provider||'FTShare'}});
   return {async fetch(request,env={},ctx={}){
     const url=new URL(request.url),path=url.pathname;
     if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
@@ -18,14 +18,14 @@ export function createGateway({ assets = typeof ASSETS === "undefined" ? {} : AS
       }
       if(path==='/api/live'){
         const edge=!seed.demo&&env.FTSHARE_CACHE?globalThis.caches?.default:null;
-        const key=new Request(url.origin+'/__published-live/'+seed.built_at);
+        const key=new Request(url.origin+'/__published-live/v2/'+seed.built_at);
         if(edge){try{const hit=await edge.match(key);if(hit)return hit;}catch{}}
         const response=json(await data.live(env));
         if(!seed.demo)response.headers.set('cache-control','public, max-age=15, s-maxage=15');
         if(edge){const save=edge.put(key,response.clone()).catch(()=>{});if(ctx.waitUntil)ctx.waitUntil(save);else await save;}
         return response;
       }
-      if(path==='/api/history')return json(await data.marketHistory(env));
+      if(path==='/api/history')return seed.demo?json(await data.marketHistory(env)):json({error:'请在看板查看日度图表'},410);
       if(path==='/api/daily'){
         if(!seed.demo)return json({error:'日度数据由后台定时更新',code:'visitor_collection_disabled'},410);
         const b=url.searchParams.get('batch');if(!/^\d{1,2}$/.test(b||''))return json({error:'请选择有效的数据批次'},400);
@@ -36,8 +36,8 @@ export function createGateway({ assets = typeof ASSETS === "undefined" ? {} : AS
         provider:seed.provider, mode:seed.demo?'demo':'live', sources:seed.sources,
         configured:!seed.demo&&Boolean(env.FTSHARE_CACHE||seed.live_snapshot),
         history_built_at:seed.built_at, latest_market_date:seed.latest_market_date ?? null, latest_flow_date:seed.latest_flow_date,
-        formula:seed.formula, flow_policy:seed.flow_policy, funds:seed.universe.length,
-        cloud_update:seed.cloud_update||null, update_policy:UPDATE_POLICY
+        formula:seed.formula, flow_policy:seed.flow_policy, funds:seed.fund_count??seed.universe.length,
+        cloud_update:seed.cloud_update?{archive_id:seed.cloud_update.archive_id,collected_at:seed.cloud_update.collected_at}:null, update_policy:UPDATE_POLICY
       });
       if(path==='/favicon.ico')return new Response(null,{status:204});
       const a=assets[path==='/'?'/index.html':path];if(!a)return new Response('Not found',{status:404});

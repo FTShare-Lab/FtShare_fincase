@@ -3,6 +3,7 @@ import { searchInstruments } from './catalog.js';
 import { boardExtent, lastCompleteEtfRange, observationIndex, observationScope, overviewEntries } from './observations.js';
 import { chartCsv, chartTable } from './table.js';
 import { authorUrl, readDraft, readView, saveDraft } from './drafts.js';
+import { requireViewConfig } from './view-config.js';
 
 const $ = id => document.getElementById(id);
 const types = { line: '折线', bar: '柱状', candlestick: 'K 线' };
@@ -58,7 +59,12 @@ function notice(message = '', error = false) {
 }
 
 async function json(path, init) {
-  const response = await fetch(path, init);
+  const timeout = AbortSignal.timeout(12000);
+  const signal = init?.signal ? AbortSignal.any([init.signal, timeout]) : timeout;
+  const response = await fetch(path, { ...init, signal }).catch(error => {
+    if (error.name === 'TimeoutError') throw new Error('等待超时，请重试。');
+    throw error;
+  });
   const payload = await response.json();
   if (!response.ok) throw new Error(payload.error?.message ?? '请求失败');
   return payload;
@@ -439,7 +445,7 @@ function renderFormulaEditor(chart) {
       const draft = copy(board);
       draft.charts[active].formulas.splice(i, 1);
       resetFormula();
-      resolve(draft, { preserving: true });
+      resolve(draft);
     }, `移除公式 ${formula.label}`);
     row.append(edit, remove);
     return row;
@@ -837,7 +843,7 @@ function sharing(enabled) {
   $('share-url').hidden = true;
 }
 
-async function resolve(config, { incoming = false, preserving = false, message = '' } = {}) {
+async function resolve(config, { incoming = false, message = '' } = {}) {
   request?.abort();
   const controller = new AbortController();
   request = controller;
@@ -847,7 +853,7 @@ async function resolve(config, { incoming = false, preserving = false, message =
   try {
     const output = await json('/api/resolve', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(config), signal: controller.signal
+      body: JSON.stringify(requireViewConfig(config)), signal: controller.signal
     });
     if (request !== controller) return;
     if (incoming) { active = 0; editing = -1; resetFormula(); }
@@ -870,10 +876,8 @@ async function resolve(config, { incoming = false, preserving = false, message =
     return true;
   } catch (error) {
     if (request !== controller) return;
-    if (incoming || preserving) {
-      sharing(Boolean(current?.charts.some(chart => chart.config.series.length)));
-      $('save-draft').disabled = !current;
-    }
+    sharing(Boolean(current?.charts.some(chart => chart.config.series.length)));
+    $('save-draft').disabled = !current;
     notice(error.message, true);
     return false;
   }
@@ -1015,7 +1019,7 @@ $('formula-form').onsubmit = async event => {
   };
   const index = formulaEditing < 0 ? formulas.length : formulaEditing;
   formulas[index] = value;
-  if (await resolve(draft, { preserving: true, message: '已计算公式。' })) {
+  if (await resolve(draft, { message: '已计算公式。' })) {
     formulaEditing = index;
     renderFormulaEditor(selected());
   }
@@ -1111,7 +1115,7 @@ $('picker').onsubmit = async event => {
       draft.start = recentStart(coverage, 90);
     }
   }
-  const applied = await resolve(draft, { preserving: true, message: adding && !first ? '已加入图表。' : adding ? '' : '已保存序列。' });
+  const applied = await resolve(draft, { message: adding && !first ? '已加入图表。' : adding ? '' : '已保存序列。' });
   if (applied) {
     editing = -1;
     pickerMode();
@@ -1131,7 +1135,7 @@ $('file').onchange = async event => {
   if (!file) return;
   try {
     if (file.size > 8192) throw new Error('配置不能超过 8 KiB。');
-    await load(JSON.parse(await file.text()), '配置已导入。');
+    await load(requireViewConfig(JSON.parse(await file.text())), '配置已导入。');
   } catch (error) {
     notice(error instanceof SyntaxError ? '配置须为有效的 JSON。' : error.message, true);
   }

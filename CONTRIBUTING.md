@@ -13,7 +13,7 @@
 | 看板库首页与贡献流程 | `site/`、根目录 `README.md` 和 `CONTRIBUTING.md` |
 | ETF 看板代码、文档与测试 | `cases/etf/`；同时阅读 [ETF 案例贡献指南](cases/etf/CONTRIBUTING.md) |
 | VIX 产品介绍 | 当前仅公开 `cases/vix/README.md` 产品入口，未包含 VIX 实现源码 |
-| 新增金融应用案例 | 新建 `cases/<case-name>/`，附独立 README、运行方法和数据要求，并更新仓库首页及检查流程 |
+| 新增社区看板 | 在 `cases/<case-name>/` 提交工作台导出的 `view.json` 和 README。用工作台导入配置做复现检查 |
 
 一次 PR 尽量围绕一个问题。涉及较大功能或计算口径调整时，建议先开 Issue 说明方案，便于讨论范围。
 
@@ -131,6 +131,6 @@ git push -u origin docs/improve-readme
 
 ## 数据与安全边界
 
-提交通用代码、模拟样例和配置模板，不提交真实 API Key、Token、私钥、个人账号信息、私有行情快照或运行归档。案例的代码许可不自动包含数据服务和真实市场数据的再分发授权。
+社区看板使用工作台内置的模拟样例。通过「预览看板 → 准备贡献」下载配置包，解压到 Fork 的仓库根目录，再提交 PR。包内只有 `view.json` 和 `README.md`。请勿附带原始行情、表格、私有快照、运行归档、API Key 或账号信息。案例的代码许可不自动包含行情数据的再分发授权。
 
 普通问题可通过 [Issues](https://github.com/FTShare-Lab/FtShare_fincase/issues) 反馈；涉及凭据或安全问题，按 [安全说明](SECURITY.md) 处理，不在公开 Issue 或 PR 中粘贴敏感内容。

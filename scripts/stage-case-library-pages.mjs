@@ -4,12 +4,13 @@ import { fileURLToPath } from 'node:url';
 import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary } from './build-case-library.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
+import { vixDisplay } from './lib/vix-display.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const vixFiles = [
-  'index.html', 'app.js', 'style.css', 'math.js', 'data-status.js',
+  'style.css', 'math.js', 'data-status.js',
   'assets/echarts.min.js', 'assets/ftai-mark.svg', 'assets/ECHARTS-LICENSE.txt',
-  'data/board.json', 'data/view.json', 'data/update-status.json', 'data/health.json'
+  'data/update-status.json', 'data/health.json'
 ];
 
 async function requireFile(path) {
@@ -21,7 +22,12 @@ async function requireFile(path) {
 }
 
 export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = join(root, 'dist') } = {}) {
-  const vixHtml = await readFile(join(vixDirectory, 'index.html'), 'utf8');
+  const [vixHtml, vixApp, data] = await Promise.all(['index.html', 'app.js', 'data/board.json']
+    .map(file => readFile(join(vixDirectory, file), 'utf8')));
+  const vix = vixDisplay(JSON.parse(data));
+  const chartEndpoint = '/api/vix/charts';
+  const sourceFetch = "let res=await fetch('data/view.json',options);\n if(res.status===404)res=await fetch('data/board.json',options);";
+  if (!vixApp.includes(sourceFetch)) throw new Error('The VIX chart loader changed; verify its public data boundary');
   const attributionFiles = vixHtml.includes('src="/assets/attribution.js"')
     ? ['assets/attribution.js', 'assets/analytics-catalog.js']
     : [];
@@ -51,14 +57,18 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
       ...attributionFiles.map(file => copyFile(join(vixDirectory, '..', file), join(directory, file)))
     ]);
     await writeFile(join(directory, 'vix/index.html'),
-      vixHtml.replace('<a class="official" href="/">ETF资金看板</a>',
+      vixHtml.replace('href="data/view.json"', 'href="' + chartEndpoint + '"').replace('<a class="official" href="/">ETF资金看板</a>',
         '<a class="official" href="/">案例库</a><a class="official" href="/etf/">ETF资金看板</a>'));
+    await writeFile(join(directory, 'vix/app.js'), vixApp.replace(sourceFetch,
+      "const res=await fetch('" + chartEndpoint + "',options);")
+      .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)'));
+    await writeFile(join(directory, 'robots.txt'), 'User-agent: *\nDisallow: /api/\nDisallow: /vix/data/\n');
 
     const cases = await buildCaseLibrary(directory);
     await Promise.all(cases.map(item => requireFile(join(directory, item.entry, 'index.html'))));
     const aliases = cases.filter(item => item.url + '/' !== item.entry);
     await writeFile(join(directory, '_redirects'), aliases.map(item => `${item.url} ${item.entry} 302`).join('\n') + '\n');
-    await stageWorkbench(directory);
+    await stageWorkbench(directory, vix);
     return { ...etf, cases: cases.map(item => item.url) };
   } catch (error) {
     await rm(directory, { recursive: true, force: true });

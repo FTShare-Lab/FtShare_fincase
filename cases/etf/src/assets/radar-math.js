@@ -18,19 +18,25 @@ export function evaluateRadar(seed, live, options = {}) {
   const covered = (start, stop) => stop >= start && actual.slice(start, stop + 1).length === stop - start + 1 && coverage.slice(start, stop + 1).length === stop - start + 1 && coverage.slice(start, stop + 1).every(n => n === 20);
   const amount = end >= 0 && covered(0, end) ? sum(actual.slice(0, end + 1)) : null;
   function baseline(window) {
-    const rows = history.slice(0, window), ready = rows.length === window;
-    const reference = ready && end >= 0 ? mean(rows.map(([, r]) => sum(r.bars.slice(0, end + 1)))) : null;
+    const projected = live?.minute_profile?.baselines[window] ?? seed.minute_profile?.baselines[window];
+    const rows = history.slice(0, window);
+    const sampleDates = projected?.dates ?? rows.map(([date]) => date);
+    const ready = sampleDates.length === window;
+    const intervalMean = (start, stop) => projected
+      ? sum(projected.bars.slice(start, stop + 1))
+      : mean(rows.map(([, row]) => sum(row.bars.slice(start, stop + 1))));
+    const reference = ready && end >= 0 ? intervalMean(0, end) : null;
     const multiple = valid(amount) && reference > 0 ? amount / reference : null;
     function burstAt(i) {
       const range = windowRange(slots, i);
       if (!range || !ready || !covered(...range)) return { ratio: null, amount: null, reference: null, range };
-      const value = sum(actual.slice(range[0], range[1] + 1)), ref = mean(rows.map(([, r]) => sum(r.bars.slice(range[0], range[1] + 1))));
+      const value = sum(actual.slice(range[0], range[1] + 1)), ref = intervalMean(...range);
       return { ratio: ref > 0 && valid(value) ? value / ref : null, amount: value, reference: ref, range };
     }
     const short = burstAt(end), priorShort = burstAt(end - 1);
     const burst = valid(short.ratio) && short.ratio >= rules.burst && short.amount >= rules.minBurstAmount;
     const burstConfirmed = burst && valid(priorShort.ratio) && priorShort.ratio >= rules.burst && priorShort.amount >= rules.minBurstAmount;
-    return { window, ready, samples: rows.length, sampleDates: rows.map(([d]) => d), reference, multiple, short, burst, burstConfirmed,
+    return { window, ready, samples: sampleDates.length, sampleDates, reference, multiple, short, burst, burstConfirmed,
       cumulativeAlert: valid(multiple) && multiple >= rules.cumulative };
   }
   const recent = baseline(20), long = baseline(60);

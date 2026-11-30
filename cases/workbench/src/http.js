@@ -1,6 +1,7 @@
 import { assetTypes, createInstrumentRegistry, markets } from './instruments.js';
 import { searchInstruments } from '../public/catalog.js';
 import { isLegacyView } from './view.js';
+import { requireViewConfig } from '../public/view-config.js';
 
 export const assetFiles = [
   ['/workbench', 'workspace.html', 'text/html'],
@@ -11,6 +12,7 @@ export const assetFiles = [
   ['/drafts.js', 'drafts.js', 'application/javascript'],
   ['/preview-render.js', 'preview-render.js', 'application/javascript'],
   ['/case-export.js', 'case-export.js', 'application/javascript'],
+  ['/view-config.js', 'view-config.js', 'application/javascript'],
   ['/author.css', 'author.css', 'text/css'],
   ['/legacy', 'index.html', 'text/html'],
   ['/workspace.js', 'workspace.js', 'application/javascript'],
@@ -162,7 +164,7 @@ export function createRequestHandler(workbench, assets, registry, { live, author
         return { state, fetchedAt, chartData: item.chartData.filter(row => row.dataset === dataset && row.snapshot === snapshot.id) };
       });
     }
-    if (path === '/api/resolve' && request.method === 'POST') return jsonRequest(request, input => workbench.resolve(input));
+    if (path === '/api/resolve' && request.method === 'POST') return jsonRequest(request, input => workbench.resolve(requireViewConfig(input)));
     if (['/api', '/api/catalog', '/api/instruments', '/api/search', '/api/dates', '/api/resolve'].includes(path)) {
       return failure(405, 'METHOD_NOT_ALLOWED', null, '此接口不支持此请求方法', { Allow: path === '/api/resolve' ? 'POST' : 'GET' });
     }

@@ -84,7 +84,7 @@
       </details>
 </section>
     <section class="chart-wrap">
-      <div class="cum-pick"><select id="cumDate"><option value="">选择对比日期</option></select></div>
+      <div class="cum-pick"><select id="cumDate" aria-label="选择历史对比日期"><option value="">选择对比日期</option></select><span id="tagCumRead" role="status"></span></div>
       <div class="chart" id="chartCum" role="img" aria-label="核心 ETF 累计成交对比" aria-busy="true"><div class="chart-placeholder" aria-hidden="true"><h3>核心 ETF 累计成交对比</h3><span class="placeholder-unit">亿元</span><div class="placeholder-grid"></div></div><div class="chart-loading-state" role="status"><span class="chart-loading-ring" aria-hidden="true"></span><span>图表加载中…</span></div></div>
       <details class="chart-source" data-source-for="chartCum">
         <summary><span class="source-label">FtShare接口</span> · 当日与历史ETF分钟行情<span class="source-action">查看详情</span></summary>
