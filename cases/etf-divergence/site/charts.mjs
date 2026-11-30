@@ -21,7 +21,14 @@ const zoom = (xAxisIndex, range) => ['inside', 'slider'].map(type => ({
   type, xAxisIndex, filterMode: 'none', ...(type === 'slider' ? { bottom: 10, height: 22 } : {}),
   ...(range ? { startValue: range[0], endValue: range[1] } : {})
 }));
-const legend = { type: 'scroll', top: 8, textStyle: { color: '#334155' } };
+const legendArea = { top: 8, left: 8, right: 8, textStyle: { color: '#334155' } };
+const legend = { ...legendArea, type: 'scroll', itemGap: 12, pageButtonGap: 6, pageIconSize: 11 };
+const signalLegendLabels = {
+  背离买入信号: '背离买入',
+  保留卖出信号: '保留卖出',
+  取消卖出信号: '取消卖出',
+  '累计净申赎（占规模 %）': '累计净申赎'
+};
 
 function draw(id, options) {
   const node = document.getElementById(id);
@@ -40,17 +47,32 @@ export function resizeCharts() {
 }
 
 export function drawSignalChart({ dates, name, prices, markers, flows, ranks, threshold, range }) {
+  const margins = { left: 52, right: 38 };
+  // Leave a gutter for each axis title and the previous panel's lowest tick.
   const groups = [
-    { left: 68, right: 30, top: 60, height: '44%' },
-    { left: 68, right: 30, top: '57%', height: '15%' },
-    { left: 68, right: 30, top: '76%', bottom: 72 }
+    { ...margins, top: 86, height: 224 },
+    { ...margins, top: 356, height: 98 },
+    { ...margins, top: 500, bottom: 72 }
   ];
+  const panelAxis = (title, extra) => valueAxis(title, {
+    nameGap: 17, nameTextStyle: { color: '#506175', align: 'left', fontWeight: 600 }, ...extra
+  });
   draw('rep-chart', {
-    grid: groups, legend,
+    grid: groups,
+    legend: {
+      ...legendArea, padding: 0, itemWidth: 20, itemHeight: 12, itemGap: 8,
+      formatter: label => signalLegendLabels[label] ?? label
+    },
     axisPointer: { link: [{ xAxisIndex: [0, 1, 2] }] },
-    xAxis: groups.map((_, i) => ({ ...dateAxis(dates, i), axisLabel: { show: i === 2 } })),
-    yAxis: [valueAxis('指数（点）', { scale: true }), valueAxis('净申赎（%）', { gridIndex: 1 }),
-      valueAxis('分位', { gridIndex: 2, min: 0, max: 1 })],
+    xAxis: groups.map((_, i) => {
+      const axis = dateAxis(dates, i);
+      return i === 2 ? axis : { ...axis, axisLabel: { show: false }, axisTick: { show: false } };
+    }),
+    yAxis: [
+      panelAxis('指数（点）', { scale: true }),
+      panelAxis('净申赎（%）', { gridIndex: 1 }),
+      panelAxis('分位', { gridIndex: 2, min: 0, max: 1 })
+    ],
     dataZoom: zoom([0, 1, 2], range),
     series: [
       line(name, prices, colors.line),
