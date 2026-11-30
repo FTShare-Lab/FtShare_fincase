@@ -7,6 +7,19 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import { contributionFiles } from '../../cases/workbench/public/case-export.js';
 import { stageCaseLibraryPages } from '../stage-case-library-pages.mjs';
+import { renderFlowPreview } from '../lib/flow-preview.mjs';
+
+test('the home chart stops at the archived date and leaves incomplete days blank', () => {
+  const homeChart = renderFlowPreview({ latest_flow_date: '2026-11-26', broad: {
+    dates: ['2026-11-24', '2026-11-25', '2026-11-26', '2026-11-27'], total: [-115.3, 462.8, null, 99]
+  } });
+  assert.match(homeChart, /<strong>—<\/strong> 亿元/);
+  assert.match(homeChart, /2026-11-26<\/time> 日度归档/);
+  assert.match(homeChart, /1 个交易日数据缺失/);
+  assert.equal((homeChart.match(/<rect /g) ?? []).length, 2);
+  assert.doesNotMatch(homeChart, /2026-11-27/);
+  assert.match(renderFlowPreview(), /资金数据暂不可用/);
+});
 
 test('the official Pages package keeps case pages, the library catalog and the workbench', async t => {
   const fixture = await mkdtemp(join(tmpdir(), 'ftshare-case-library-'));
@@ -34,7 +47,9 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture });
   const read = path => readFile(join(directory, path), 'utf8');
   const home = await read('index.html');
-  assert.match(home, /金融数据<br>可视化案例库/);
+  assert.match(home, /<h1 id="hero-title">金融数据看板<\/h1>/);
+  assert.match(home, /<figure class="flow-chart">/);
+  assert.equal((home.match(/<rect class="flow-bar/g) ?? []).length, 14);
   assert.doesNotMatch(home, /<iframe|echarts|\/api\//);
   assert.match(await read('etf/index.html'), /ETF 资金观测台/);
   assert.match(await read('basis/index.html'), /合成样例/);
@@ -65,11 +80,9 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.deepEqual(linkPaths(nav.replace(menu[0], '')), ['/create', '/contribute/']);
     assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
     assert.match(html, /href="\/library\/navigation.css"/);
-    assert.equal((html.match(/即刻体验 FtShare/g) ?? []).length, 1);
-    assert.match(html, /class="ft-nav-experience"[^>]*href="https:\/\/ftai\.chat\/ftshare\?/);
-    if (active !== '/etf/' && active !== '/vix/') {
-      assert.match(html, /data-ft-toggle="site" aria-controls="ft-site-links" aria-expanded="true"/);
-    }
+    assert.match(html, /<header class="ft-nav">[\s\S]+class="ft-nav-toggle" aria-controls="ft-site-links" aria-expanded="false"/);
+    assert.equal((html.match(/体验 FtShare/g) ?? []).length, 1);
+    assert.match(html, /<footer class="ft-footer">[\s\S]*href="https:\/\/ftai\.chat\/ftshare\?/);
   }
   for (const [file, active] of [['index.html', '/#case-library'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
     ['basis/index.html', '/basis/'], ['cases/etf-divergence/index.html', '/cases/etf-divergence/'],
@@ -77,8 +90,10 @@ test('the official Pages package keeps case pages, the library catalog and the w
   for (const file of ['etf/index.html', 'vix/index.html']) {
     const chartPage = await read(file);
     assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
-    assert.match(chartPage, /<aside class="ft-side"[\s\S]+全站导航[\s\S]+<details class="ft-side-directory" open>/);
-    assert.doesNotMatch(chartPage, /class="(?:ft-nav|section-nav|chart-sidebar)"/);
+    const sidebar = chartPage.match(/<aside class="ft-side"[\s\S]*?<\/aside>/)?.[0];
+    assert.match(sidebar, /图表目录/);
+    assert.doesNotMatch(sidebar, /全站导航/);
+    assert.doesNotMatch(chartPage, /class="(?:section-nav|chart-sidebar)"/);
   }
 
   let redirect;
@@ -110,7 +125,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.equal(data.repository, 'https://github.com/FTShare-Lab/FtShare_fincase');
   assert.deepEqual(data.cases.map(item => item.entry), caseRoutes);
   for (const entry of data.cases) {
-    assert.ok(home.includes(`src="${entry.preview}"`));
+    assert.ok(!home.includes(`src="${entry.preview}"`));
     const image = await readFile(join(directory, entry.preview));
     assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
   }

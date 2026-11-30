@@ -1,6 +1,6 @@
 import { copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary } from './build-case-library.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
@@ -48,7 +48,11 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const divergenceOutput = join(directory, divergenceRoute);
     await mkdir(divergenceOutput, { recursive: true });
     const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
-    const cases = await buildCaseLibrary(directory);
+    // The workbench build replaces this entrypoint later, so keep this import separate.
+    const { default: etfWorker } = await import(pathToFileURL(join(directory, '_worker.js')).href + '?flow-preview');
+    const flow = await etfWorker.fetch(new Request('https://etf.jtxaionline.com/api/board'));
+    if (!flow.ok) throw new Error('无法读取已构建的 ETF 日度数据');
+    const cases = await buildCaseLibrary(directory, { flowBoard: await flow.json() });
     await Promise.all([
       writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow')),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),

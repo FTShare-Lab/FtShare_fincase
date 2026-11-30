@@ -2,9 +2,10 @@
   {
     "id": "etf-flow",
     "title": "ETF 资金观测台",
-    "description": "观察宽基 ETF 的成交异动、日度净申赎和区间累计，对照指数走势。",
+    "description": "观察成交异动、日度净申赎与区间累计。",
     "author": "FtShare",
     "data": "盘中行情与日度资金",
+    "dataKind": "market",
     "entry": "/etf/",
     "source": "cases/etf/",
     "tags": ["ETF", "资金"]
@@ -12,9 +13,10 @@
   {
     "id": "vix-watch",
     "title": "波动与资金观察台",
-    "description": "联看六组指数的恐慌指数、对应 ETF 价格与净申赎。",
+    "description": "联看六组指数的波动与 ETF 净申赎。",
     "author": "FtShare",
-    "data": "VIX 因子 · 内测数据，即将上线",
+    "data": "内测数据",
+    "dataKind": "test",
     "entry": "/vix/",
     "source": "cases/vix/",
     "tags": ["VIX", "宽基指数"]
@@ -22,9 +24,10 @@
   {
     "id": "basis-monitor",
     "title": "股指期货基差监测",
-    "description": "比较四组股指期货的年化基差、指数走势和两期变化，查看样例回测。",
+    "description": "比较四组股指期货的年化基差与指数走势。",
     "author": "FtShare",
-    "data": "合成样例 · 内测数据接口即将上线",
+    "data": "合成样例",
+    "dataKind": "sample",
     "entry": "/basis/",
     "source": "cases/basis/",
     "tags": ["股指期货", "基差"]
@@ -32,9 +35,10 @@
   {
     "id": "etf-divergence",
     "title": "宽基 ETF 份额背离信号",
-    "description": "对照宽基 ETF 净申赎与指数涨跌，观察信号密度、资金来源及事件后表现。",
+    "description": "观察净申赎与指数走势的背离，检验信号表现。",
     "author": "FtShare",
     "data": "合成样例 · 日频",
+    "dataKind": "sample",
     "entry": "/cases/etf-divergence/",
     "source": "cases/etf-divergence/",
     "tags": ["ETF", "量化研究"]

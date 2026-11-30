@@ -14,7 +14,7 @@ function prefetch(link) {
 }
 
 const internalLink = target => target instanceof Element
-  ? target.closest('.ft-nav-links a, .case-card, .hero-art')
+  ? target.closest('.ft-nav-links a, .case-card, .flow-preview a')
   : null;
 document.addEventListener('pointerover', event => {
   const link = internalLink(event.target);
@@ -28,51 +28,46 @@ document.addEventListener('pointerout', event => {
 });
 document.addEventListener('focusin', event => prefetch(internalLink(event.target)));
 
-const caseMenu = document.querySelector('.ft-case-menu');
-if (caseMenu) {
-  const trigger = caseMenu.querySelector('summary');
-  document.addEventListener('click', event => {
-    if (!caseMenu.contains(event.target) || event.target.closest('.ft-case-list a')) caseMenu.open = false;
-  });
-  caseMenu.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || !caseMenu.open) return;
-    event.preventDefault();
-    caseMenu.open = false;
-    trigger.focus();
-  });
+const header = document.querySelector('.ft-nav');
+const caseMenu = header.querySelector('.ft-case-menu');
+const navToggle = header.querySelector('.ft-nav-toggle');
+const mobile = matchMedia('(max-width: 620px)');
+const navOpen = () => navToggle.getAttribute('aria-expanded') === 'true';
+
+function setNavOpen(open) {
+  navToggle.setAttribute('aria-expanded', String(open));
+  if (!open) caseMenu.open = false;
 }
 
-for (const button of document.querySelectorAll('[data-ft-toggle]')) {
-  const target = document.getElementById(button.getAttribute('aria-controls'));
-  const key = 'ftshare:site-nav-folded';
-  function setFolded(folded) {
-    target.hidden = folded;
-    document.body.toggleAttribute('data-ft-site-folded', folded);
-    button.setAttribute('aria-expanded', String(!folded));
-    const action = folded ? '展开' : '收起';
-    button.setAttribute('aria-label', action + '全站导航');
-    button.textContent = action + '导航';
+navToggle.hidden = false;
+navToggle.addEventListener('click', () => setNavOpen(!navOpen()));
+mobile.addEventListener('change', () => setNavOpen(false));
+document.addEventListener('click', event => {
+  if (!(event.target instanceof Element)) return;
+  const link = event.target.closest('.ft-nav a');
+  if (!caseMenu.contains(event.target) || link) caseMenu.open = false;
+  if (navOpen() && (!header.contains(event.target) || link)) setNavOpen(false);
+});
+header.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  if (caseMenu.open) {
+    event.preventDefault();
+    caseMenu.open = false;
+    caseMenu.querySelector('summary').focus();
+  } else if (navOpen()) {
+    event.preventDefault();
+    setNavOpen(false);
+    navToggle.focus();
   }
-  let folded = false;
-  try { folded = localStorage.getItem(key) === '1'; } catch {}
-  setFolded(folded);
-  button.hidden = false;
-  button.addEventListener('click', () => {
-    folded = !folded;
-    setFolded(folded);
-    try { localStorage.setItem(key, folded ? '1' : '0'); } catch {}
-  });
-}
+});
 
 const sidebar = document.getElementById('ft-side');
 if (sidebar) {
   const launch = document.getElementById('ft-side-launch');
   const close = document.getElementById('ft-side-close');
   const backdrop = document.getElementById('ft-side-backdrop');
-  const directory = sidebar.querySelector('.ft-side-directory');
   const compact = matchMedia('(max-width: 940px)');
   const desktopKey = 'ftshare:sidebar-folded';
-  const directoryKey = 'ftshare:' + document.body.dataset.ftNavigation + '-directory-folded';
   const read = key => {
     try { return localStorage.getItem(key) === '1'; } catch { return false; }
   };
@@ -84,7 +79,7 @@ if (sidebar) {
 
   function setOpen(open) {
     const drawer = compact.matches && open;
-    if (!open && caseMenu) caseMenu.open = false;
+    if (drawer) setNavOpen(false);
     sidebar.hidden = !open;
     launch.hidden = open;
     launch.setAttribute('aria-expanded', String(open));
@@ -111,9 +106,6 @@ if (sidebar) {
     if (moveFocus) (open ? close : launch).focus({ preventScroll: true });
   }
   close.hidden = false;
-  directory.open = !read(directoryKey);
-  directory.addEventListener('toggle', () => save(directoryKey, !directory.open));
-  if (location.hash && directory.querySelector('a[href="' + CSS.escape(location.hash) + '"]')) directory.open = true;
   setOpen(!compact.matches && !desktopFolded);
   launch.addEventListener('click', () => toggle(true));
   close.addEventListener('click', () => toggle(false));
