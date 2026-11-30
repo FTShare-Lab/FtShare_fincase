@@ -11,7 +11,7 @@ const root = fileURLToPath(new URL('../cases/workbench/', import.meta.url));
 const requireEtf = createRequire(new URL('../cases/etf/package.json', import.meta.url));
 const api = ['/api', '/api/catalog', '/api/instruments', '/api/search', '/api/dates', '/api/resolve'];
 
-export async function stageWorkbench(directory, vix, cases, { divergence = null, localDemo = false } = {}) {
+export async function stageWorkbench(directory, vix, cases, { divergence = null, basis = null, localDemo = false } = {}) {
   const { build } = requireEtf('esbuild');
   const pages = assetFiles.filter(([, , type]) => type === 'text/html');
   await Promise.all(assetFiles.filter(([, , type]) => type !== 'text/html')
@@ -49,6 +49,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           const workbenchRoutes = new Set(${JSON.stringify(routes)});
           const vix = ${JSON.stringify(JSON.stringify(vix))};
           const authorized = ${JSON.stringify(authorized)};
+          const basis = ${JSON.stringify(basis)};
           const localDemo = ${JSON.stringify(localDemo)};
           let workbench;
           export default {
@@ -56,6 +57,16 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
               const path = new URL(request.url).pathname;
               const limited = limitPresentation(request, path);
               if (limited) return limited;
+              if (path === '/api/basis/charts') {
+                if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
+                if (!basis) return new Response(null, { status: 404 });
+                const code = new URL(request.url).searchParams.get('index');
+                if (!Object.hasOwn(basis.series, code)) return new Response(null, { status: 400 });
+                return new Response(request.method === 'HEAD' ? null : JSON.stringify({ date: basis.date, ...basis.series[code] }), {
+                  headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'public, max-age=120',
+                    'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff' }
+                });
+              }
               if (path === '/api/vix/charts') {
                 if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
                 return new Response(request.method === 'HEAD' ? null : vix, { headers: {

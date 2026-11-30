@@ -24,10 +24,10 @@
   {
     "id": "basis-monitor",
     "title": "股指期货基差监测",
-    "description": "比较四组股指期货的年化基差与指数走势。",
+    "description": "观察四组股指期货的年化基差、期现点差与现货指数走势。",
     "author": "FtShare",
-    "data": "合成样例",
-    "dataKind": "sample",
+    "data": "内测数据 · FtShare 数据接口即将上线，敬请期待",
+    "dataKind": "test",
     "entry": "/basis/",
     "source": "cases/basis/",
     "tags": ["股指期货", "基差"]

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>股指期货基差监测 · FtShare</title>
+  <link rel="stylesheet" href="/basis/basis.css">
+  <script defer src="/echarts.min.js"></script>
+  <script type="module" src="/basis/market.mjs"></script>
+</head>
+<body>
+  <nav class="basis-page-links" aria-label="基差导航"><a href="#monitor">基差监测</a></nav>
+  <main class="basis">
+    <section id="monitor" aria-labelledby="basis-title">
+      <header class="basis-intro">
+        <p class="basis-sample">内测数据 · FtShare 数据接口即将上线，敬请期待</p>
+        <h1 id="basis-title">股指期货基差监测</h1>
+        <p id="as-of" role="status">正在加载基差数据</p>
+      </header>
+      <div class="basis-panel">
+        <div class="basis-controls">
+          <label>指数与对应期货<select id="instrument" disabled></select></label>
+          <label>观察范围<select id="range" disabled>
+            <option value="daily">近 252 个交易日</option>
+            <option value="monthly">全部历史 · 月度</option>
+          </select></label>
+        </div>
+        <dl class="basis-stats">
+          <div><dt>年化基差</dt><dd id="annual">—</dd></div>
+          <div><dt>期现点差</dt><dd id="spread">—</dd></div>
+          <div><dt>现货收盘</dt><dd id="close">—</dd></div>
+          <div><dt>两日基差变化</dt><dd id="change">—</dd></div>
+        </dl>
+        <div class="basis-chart">
+          <h2>年化基差与指数走势</h2>
+          <p id="coverage" class="basis-caption"></p>
+          <div id="basis-chart" class="chart-canvas" role="img" aria-label="年化基差、指数收盘和两日基差变化图" aria-busy="true"></div>
+          <p class="basis-caption">年化基差取自 F061，按百分比显示。期现点差为对应期货结算价减现货收盘价。历史缺值留空。</p>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

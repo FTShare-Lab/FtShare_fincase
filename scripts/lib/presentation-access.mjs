@@ -1,4 +1,4 @@
-const dataPaths = new Set(['/api/board', '/api/live', '/api/cumulative', '/api/vix/charts']);
+const dataPaths = new Set(['/api/board', '/api/live', '/api/cumulative', '/api/vix/charts', '/api/basis/charts']);
 const windowMs = 10_000;
 const requestsPerWindow = 12;
 const visitorCapacity = 4096;

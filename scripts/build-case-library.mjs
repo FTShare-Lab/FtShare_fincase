@@ -34,6 +34,25 @@ function divergencePreview({ source, overview }) {
   }
 }
 
+function basisPreview({ date, series }) {
+  const rows = series['000300.SH'].daily.slice(-120);
+  const chart = requireEtf('echarts').init(null, null, { renderer: 'svg', ssr: true, width: 840, height: 420 });
+  try {
+    chart.setOption({
+      animation: false, backgroundColor: '#fff',
+      title: { text: '沪深 300 年化基差', subtext: '内测数据 · 截至 ' + date, left: 36, top: 24 },
+      grid: { left: 72, right: 40, top: 100, bottom: 55 },
+      xAxis: { type: 'category', data: rows.map(row => row[0]), axisLabel: { hideOverlap: true } },
+      yAxis: { type: 'value', axisLabel: { formatter: '{value}%' } },
+      series: [{ type: 'line', showSymbol: false, connectNulls: false,
+        lineStyle: { color: '#147467', width: 2 }, data: rows.map(row => row[2]) }]
+    });
+    return chart.renderToSVGString();
+  } finally {
+    chart.dispose();
+  }
+}
+
 function casesFrom(text) {
   const ids = new Set();
   return JSON.parse(text).map(entry => {
@@ -78,7 +97,7 @@ async function writeCommunityCase(output, entry, board, cases) {
 }
 
 export async function buildCaseLibrary(output, {
-  communityDirectory = join(root, 'cases'), divergence, localDemo = false
+  communityDirectory = join(root, 'cases'), divergence, basis, localDemo = false
 } = {}) {
   const [contribution, manifest, css] = await Promise.all([
     readFile(join(root, 'site/contribute.html'), 'utf8'),
@@ -87,10 +106,11 @@ export async function buildCaseLibrary(output, {
   ]);
   const entries = casesFrom(manifest);
   const previews = new Map([
-    ['etf-divergence', () => divergencePreview(divergence)]
+    ['etf-divergence', () => divergencePreview(divergence)],
+    ['basis-monitor', () => basisPreview(basis)]
   ]);
   const builtIn = entries.filter(item => item.dataKind !== 'sample' &&
-    (item.id !== 'etf-divergence' || divergence))
+    (item.id !== 'etf-divergence' || divergence) && (item.id !== 'basis-monitor' || basis))
     .map(item => previews.has(item.id) ? { ...item, preview: '/library/previews/' + item.id + '.svg' } : item);
   const community = localDemo ? await loadCommunityCases(communityDirectory, new Set(entries.map(item => item.id))) : [];
   const cases = [...builtIn, ...community].map(({ board, ...item }) => ({

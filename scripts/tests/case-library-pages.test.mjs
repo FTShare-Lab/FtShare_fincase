@@ -63,9 +63,41 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.ok(rendered.charts.some(chart => chart.data.series.length));
   await assert.rejects(read('cases/etf-example/unpublished.js'), { code: 'ENOENT' });
   const basis = await read('basis/index.html');
-  assert.match(basis, /等待已核验的 FtShare 基差行情/);
+  assert.match(basis, /暂无基差快照/);
   assert.deepEqual(await readdir(join(directory, 'basis')), ['index.html']);
   await assert.rejects(read('library/previews/basis-monitor.jpg'), { code: 'ENOENT' });
+  const basisSnapshot = join(fixture, 'basis.jsonl');
+  const basisRevision = join(fixture, 'basis-revision.jsonl');
+  const indices = ['000016.SH', '000300.SH', '000905.SH', '000852.SH'];
+  const basisRows = indices.flatMap(index_code => [25, 26, 27].map(date => ({
+    index_code, trade_date: '202611' + date, index_close: 4000.1234,
+    futures_settle: date === 25 && index_code === '000852.SH' ? null : 3990.2222,
+    annualized_basis: date === 25 && index_code === '000852.SH' ? null : -date / 1000
+  })));
+  await writeFile(basisSnapshot, basisRows.map(row => JSON.stringify(row)).join('\n'));
+  await writeFile(basisRevision, JSON.stringify({ ...basisRows[0], annualized_basis: null }) + '\n');
+  const withBasis = await stageCaseLibraryPages(vixDirectory, {
+    buildDirectory: fixture, communityDirectory, allowDemo: true, basisSnapshot, basisUpdates: [basisRevision]
+  });
+  const basisFile = path => readFile(join(withBasis.directory, path), 'utf8');
+  const basisPage = await basisFile('basis/index.html');
+  assert.match(basisPage, /内测数据 · FtShare 数据接口即将上线，敬请期待/);
+  assert.doesNotMatch(basisPage, /合成样例|样例回测/);
+  assert.match(await basisFile('library/previews/basis-monitor.svg'), /沪深 300 年化基差/);
+  const basisEntry = JSON.parse(await basisFile('library/catalog.json')).cases.find(item => item.id === 'basis-monitor');
+  assert.equal(basisEntry?.data, '内测数据 · FtShare 数据接口即将上线，敬请期待');
+  await assert.rejects(basisFile('basis/basis.jsonl'), { code: 'ENOENT' });
+  await assert.rejects(basisFile('basis/charts.json'), { code: 'ENOENT' });
+  const { default: basisWorker } = await import(pathToFileURL(join(withBasis.directory, '_worker.js')));
+  const query = code => `https://etf.jtxaionline.com/api/basis/charts?index=${code}`;
+  const ih = await (await basisWorker.fetch(new Request(query('000016.SH')))).json();
+  const im = await (await basisWorker.fetch(new Request(query('000852.SH')))).json();
+  assert.deepEqual(ih.daily[0], ['2026-11-25', 4000.1, null, -9.9, null]);
+  assert.deepEqual(im.daily[0], ['2026-11-25', 4000.1, null, null, null]);
+  assert.equal(im.coverage, '2026-11-26');
+  assert.equal(im.daily.at(-1)[2], -2.7);
+  assert.equal((await basisWorker.fetch(new Request(query('unknown')))).status, 400);
+  assert.equal((await basisWorker.fetch(new Request(query('000852.SH'), { headers: { 'sec-fetch-site': 'cross-site' } }))).status, 403);
   const divergence = await read('cases/etf-divergence/index.html');
   assert.match(divergence, /宽基 ETF 份额背离信号/);
   assert.match(divergence, /等待已核验的 FtShare 行情/);

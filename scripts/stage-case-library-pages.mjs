@@ -5,6 +5,7 @@ import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary } from './build-case-library.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
 import { vixDisplay } from './lib/vix-display.mjs';
+import { loadBasisDisplay, validateBasisDisplay } from './lib/basis-display.mjs';
 import { addSiteNavigation } from './lib/site-navigation.mjs';
 import { validateMarketSnapshot } from '../cases/etf-divergence/scripts/market-snapshot.mjs';
 
@@ -23,9 +24,25 @@ async function requireFile(path) {
   if (!file.isFile()) throw new Error('发布文件须为普通文件 ' + path);
 }
 
+async function stageBasis(directory, cases, display) {
+  const source = join(root, 'cases/basis/site');
+  const path = join(directory, 'basis');
+  const html = await readFile(join(source, display ? 'market.html' : 'unavailable.html'), 'utf8');
+  const page = display ? addSiteNavigation(html, 'basis', cases, 'basis-monitor') : addSiteNavigation(html, 'basis-unavailable', cases);
+  await Promise.all([
+    writeFile(join(path, 'index.html'), page),
+    ...(display ? ['basis.css', 'market.mjs', 'instruments.mjs'].map(name => copyFile(join(source, name), join(path, name))) : [])
+  ]);
+}
+
 export async function stageCaseLibraryPages(vixDirectory, {
-  buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, allowDemo = false
+  buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, basisSnapshot, basisUpdates = [], allowDemo = false
 } = {}) {
+  if (!basisSnapshot && basisUpdates.length) throw new Error('基差增量需要一份历史快照');
+  if (basisProjection && basisSnapshot) throw new Error('请选择一份基差发布数据源');
+  const basis = basisProjection
+    ? validateBasisDisplay(JSON.parse(await readFile(basisProjection, 'utf8')))
+    : basisSnapshot ? await loadBasisDisplay(basisSnapshot, basisUpdates) : null;
   const divergence = marketSnapshot
     ? validateMarketSnapshot(JSON.parse(await readFile(marketSnapshot, 'utf8')))
     : null;
@@ -57,14 +74,13 @@ export async function stageCaseLibraryPages(vixDirectory, {
     const [etfHtml, entryScript] = await Promise.all([
       readFile(join(directory, 'index.html'), 'utf8'), readFile(join(root, 'site/entry.js'), 'utf8')
     ]);
-    const cases = await buildCaseLibrary(directory, { communityDirectory, divergence, localDemo: etf.mode === 'demo' });
+    const cases = await buildCaseLibrary(directory, { communityDirectory, divergence, basis, localDemo: etf.mode === 'demo' });
     const etfPage = addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow');
     await Promise.all([
       writeFile(join(directory, 'index.html'), etfPage.replace('<meta name="viewport"', () => `<script>${entryScript}</script>\n<meta name="viewport"`)),
       writeFile(join(directory, 'etf/index.html'), etfPage),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
-      readFile(join(root, 'site/basis-unavailable.html'), 'utf8')
-        .then(html => writeFile(join(directory, 'basis/index.html'), addSiteNavigation(html, 'basis-unavailable', cases))),
+      stageBasis(directory, cases, basis),
       ...(divergence ? ['app.mjs', 'signal.mjs', 'study.mjs', 'charts.mjs', 'style.css'] : []).map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
       ...(divergence ? [writeFile(join(divergenceOutput, 'market.json'), JSON.stringify(divergence) + '\n')] : []),
@@ -91,10 +107,10 @@ export async function stageCaseLibraryPages(vixDirectory, {
     await Promise.all(cases.map(item => requireFile(join(directory, item.entry, 'index.html'))));
     const aliases = cases.filter(item => item.url + '/' !== item.entry);
     const redirects = aliases.map(item => `${item.url} ${item.entry} 302`);
-    redirects.push('/cases/basis-monitor /basis/ 302');
+    if (!basis) redirects.push('/cases/basis-monitor /basis/ 302');
     redirects.push('/vix/assets/echarts.min.js /echarts.min.js 301');
     await writeFile(join(directory, '_redirects'), redirects.join('\n') + '\n');
-    await stageWorkbench(directory, vix, cases, { divergence, localDemo: etf.mode === 'demo' });
+    await stageWorkbench(directory, vix, cases, { basis, divergence, localDemo: etf.mode === 'demo' });
     return { ...etf, cases: cases.map(item => item.url) };
   } catch (error) {
     await rm(directory, { recursive: true, force: true });
@@ -110,6 +126,8 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const communityDirectory = process.env.FINCASE_COMMUNITY_DIR;
   console.log(JSON.stringify(await stageCaseLibraryPages(resolve(directory), {
     communityDirectory, marketSnapshot: process.env.FTSHARE_DIVERGENCE_SNAPSHOT,
+    basisProjection: process.env.FTSHARE_BASIS_PROJECTION, basisSnapshot: process.env.FTSHARE_BASIS_SNAPSHOT,
+    basisUpdates: process.env.FTSHARE_BASIS_UPDATE ? [process.env.FTSHARE_BASIS_UPDATE] : [],
     allowDemo: process.env.FTSHARE_LOCAL_DEMO === '1'
   })));
 }
