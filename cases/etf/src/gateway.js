@@ -10,6 +10,9 @@ export function createGateway({ assets = typeof ASSETS === "undefined" ? {} : AS
     if(request.method!=='GET'&&request.method!=='HEAD')return new Response('Method not allowed',{status:405});
     if(url.search.length>256)return new Response('Query too long',{status:414});
     try{
+      if (path === '/api/cases' && env.ASSETS) {
+        return await env.ASSETS.fetch(new Request(new URL('/library/catalog.json', url), request));
+      }
       if(path==='/api/board'){
         const response=json(data.seed());if(!seed.demo)response.headers.set('cache-control','public, max-age=60, s-maxage=60');return response;
       }
@@ -29,7 +32,13 @@ export function createGateway({ assets = typeof ASSETS === "undefined" ? {} : AS
         return json(await data.dailyBatch(Number(b),env));
       }
       if(path==='/api/cumulative')return json(await data.cumulativeDate(url.searchParams.get('date')||'',env));
-      if(path==='/api/health')return json({provider:seed.provider,mode:seed.demo?'demo':'live',sources:seed.sources,configured:!seed.demo&&Boolean(env.FTSHARE_CACHE||seed.live_snapshot),history_built_at:seed.built_at,formula:seed.formula,flow_policy:seed.flow_policy,funds:seed.universe.length,cloud_update:seed.cloud_update||null,update_policy:UPDATE_POLICY});
+      if(path==='/api/health')return json({
+        provider:seed.provider, mode:seed.demo?'demo':'live', sources:seed.sources,
+        configured:!seed.demo&&Boolean(env.FTSHARE_CACHE||seed.live_snapshot),
+        history_built_at:seed.built_at, latest_market_date:seed.latest_market_date ?? null, latest_flow_date:seed.latest_flow_date,
+        formula:seed.formula, flow_policy:seed.flow_policy, funds:seed.universe.length,
+        cloud_update:seed.cloud_update||null, update_policy:UPDATE_POLICY
+      });
       if(path==='/favicon.ico')return new Response(null,{status:204});
       const a=assets[path==='/'?'/index.html':path];if(!a)return new Response('Not found',{status:404});
       return new Response(request.method==='HEAD'?null:a.body,{headers:{'content-type':a.type,'cache-control':'no-cache','x-content-type-options':'nosniff','referrer-policy':'same-origin'}});

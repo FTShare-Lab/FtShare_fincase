@@ -2,13 +2,15 @@
 
 欢迎通过 Issue 和 Pull Request（PR，合并请求）改进 FtShare 金融应用案例。文档修正、问题复现、图表与交互优化、计算测试和新案例都可以参与。
 
+官网入口为 [FtShare 看板库](https://etf.jtxaionline.com/)。审核后准备在官网展示的案例，可通过同一个 PR 更新 `site/cases.json`，填写标题、研究问题、作者、数据状态及站内入口。
+
 **外部用户无需加入 FTShare-Lab 组织，也无需原仓库写权限。** 将仓库 Fork 到自己的账号，在自己的分支提交修改，再向原仓库的 `main` 发起 PR 即可。维护者审核后决定是否合并；提交 PR 不会直接改动主分支或正式网站。[GitHub 官方贡献流程](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
 
 ## 可以修改哪些内容
 
 | 内容 | 位置与要求 |
 |---|---|
-| 仓库介绍与贡献流程 | 根目录 `README.md`、`CONTRIBUTING.md` |
+| 看板库首页与贡献流程 | `site/`、根目录 `README.md` 和 `CONTRIBUTING.md` |
 | ETF 看板代码、文档与测试 | `cases/etf/`；同时阅读 [ETF 案例贡献指南](cases/etf/CONTRIBUTING.md) |
 | VIX 产品介绍 | 当前仅公开 `cases/vix/README.md` 产品入口，未包含 VIX 实现源码 |
 | 新增金融应用案例 | 新建 `cases/<case-name>/`，附独立 README、运行方法和数据要求，并更新仓库首页及检查流程 |

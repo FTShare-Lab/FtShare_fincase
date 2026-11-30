@@ -1,14 +1,18 @@
-import { readFile, writeFile, mkdir, copyFile, rm } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, copyFile, readdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
 // Only publish the fixed client assets and the Pages-reserved server entrypoint.
-export async function preparePages(root) {
-  const dist = resolve(root, 'dist'), output = resolve(dist, 'pages');
+export async function preparePages(root, { destination } = {}) {
+  const dist = resolve(root, 'dist'), output = destination ?? resolve(dist, 'pages');
   const metadata = JSON.parse(await readFile(resolve(dist, 'metadata.json'), 'utf8'));
   if (!['demo', 'live'].includes(metadata.mode)) throw new Error('Build the dashboard before preparing Pages');
   const worker = await readFile(resolve(dist, 'server/index.js'), 'utf8');
   if (/ftshare_sk_[A-Za-z0-9_-]{20,}/.test(worker)) throw new Error('Credential detected in Pages entrypoint');
-  await rm(output, { recursive: true, force: true });
+  if (destination === undefined) {
+    await rm(output, { recursive: true, force: true });
+  } else if ((await readdir(output)).length) {
+    throw new Error('Pages destination must be empty');
+  }
   await mkdir(resolve(output, 'assets'), { recursive: true });
   await mkdir(resolve(output, 'licenses'), { recursive: true });
   for (const name of ['index.html', 'style.css', 'echarts.min.js', 'assets/chart-loading.js', 'assets/dashboard.js', 'assets/flow-math.js', 'assets/radar.js', 'assets/radar-math.js', 'assets/brush.js', 'assets/presentation.js', 'assets/ftai-mark.svg']) {

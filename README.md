@@ -2,10 +2,13 @@
 
 基于 **FtShare 数据服务** 构建的市场观察工具，从成交异动、资金流向到波动变化。
 
+[浏览 FtShare 看板库](https://etf.jtxaionline.com/) · [贡献案例](CONTRIBUTING.md)
+
 | 产品 | 用它观察 | 入口 |
 |---|---|---|
-| **A股 ETF 资金观测台** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index#radar) · [源码与部署](cases/etf/) |
+| **A股 ETF 资金观测台** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/etf/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index#radar) · [源码与部署](cases/etf/) |
 | **A股 VIX 波动与资金观察台** | 六类指数的恐慌指数、ETF价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index) · [产品介绍](cases/vix/) |
+| **股指期货基差监测** | 四组合约年化基差、指数走势和样例回测 | [在线体验](https://etf.jtxaionline.com/basis/) · [合成样例说明](cases/basis/) |
 
 ## 运行 ETF 看板
 
@@ -24,10 +27,27 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 
 ## 项目目录
 
+- `site/` 存放案例库首页、贡献页和案例目录。
 - `cases/etf/`：ETF 看板源码、示例、截图和部署说明。
 - `cases/vix/`：VIX 看板产品入口。
+- `cases/basis/` 存放股指期货基差看板与合成样例。
+- `cases/workbench/` 存放样例工作台、贡献导出和 Agent API。
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。
+
+从仓库根目录运行 `node scripts/build-case-library.mjs`，生成案例库静态页面、目录和单文件预览。ETF 与 VIX 看板继续通过各自的页面提供，案例库首页只加载目录和入口。
+
+### 生成案例库 Pages 候选包
+
+在仓库根目录运行以下命令。VIX 参数指向当前已发布的 VIX 页面产物目录，目录内应包含页面、脚本和日频快照。
+
+```sh
+npm --prefix cases/etf ci
+npm --prefix cases/etf run build
+node scripts/stage-case-library-pages.mjs --vix <VIX发布目录>
+```
+
+命令返回新生成的 `dist/case-library-pages-*` 目录。候选包涵盖首页、贡献页、ETF、VIX、基差和样例工作台。案例目录接口 `/api/cases` 从 `site/cases.json` 生成，工作台的 Agent API 入口为 `/api`。正式校验使用现行的授权 ETF 快照和 VIX 发布产物。默认 ETF 构建为演示数据，基差页和工作台使用合成样例。
 
 ## 参与贡献
 

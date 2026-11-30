@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { runInNewContext } from 'node:vm';
+import test from 'node:test';
+import { contributionFiles } from '../../cases/workbench/public/case-export.js';
+import { stageCaseLibraryPages } from '../stage-case-library-pages.mjs';
+
+test('the official Pages package keeps case pages, the library catalog and the workbench', async t => {
+  const fixture = await mkdtemp(join(tmpdir(), 'ftshare-case-library-'));
+  t.after(() => rm(fixture, { recursive: true, force: true }));
+  const vixDirectory = join(fixture, 'vix');
+  const files = {
+    'index.html': '<a class="official" href="/">ETF资金看板</a><script type="module" src="/assets/attribution.js"></script>',
+    'app.js': '', 'style.css': '', 'math.js': '', 'data-status.js': '',
+    'assets/echarts.min.js': '', 'assets/ftai-mark.svg': '', 'assets/ECHARTS-LICENSE.txt': '',
+    'data/board.json': '{}', 'data/view.json': '{}', 'data/update-status.json': '{}', 'data/health.json': '{}',
+    '../assets/attribution.js': 'import "./analytics-catalog.js";', '../assets/analytics-catalog.js': '',
+    'excluded.tmp': 'not a public asset'
+  };
+  for (const [name, content] of Object.entries(files)) {
+    const path = join(vixDirectory, name);
+    await mkdir(dirname(path), { recursive: true });
+    await writeFile(path, content);
+  }
+
+  const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture });
+  const read = path => readFile(join(directory, path), 'utf8');
+  const home = await read('index.html');
+  assert.match(home, /金融数据<br>可视化案例库/);
+  assert.doesNotMatch(home, /<iframe|echarts|\/api\//);
+  assert.match(await read('etf/index.html'), /ETF 资金观测台/);
+  assert.match(await read('basis/index.html'), /合成样例/);
+  assert.match(await read('cases/synthetic-csi300-vix-observation/index.html'), /jasperyeoh/);
+  const sampleCase = JSON.parse(await read('cases/synthetic-csi300-vix-observation/board.json'));
+  assert.equal(sampleCase.charts[0].data.dates.length, 64);
+  assert.equal(sampleCase.charts[0].data.series[0].mode, 'sample');
+  assert.match(await read('vix/index.html'), /href="\/etf\/">ETF资金看板/);
+  assert.equal(await read('vix/data/view.json'), files['data/view.json']);
+  assert.equal(await read('assets/attribution.js'), files['../assets/attribution.js']);
+  await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
+  assert.match(await read('contribute/index.html'), /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
+  assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n');
+
+  let redirect;
+  runInNewContext(await read('library/home.js'), {
+    document: { body: { dataset: { etfAnchors: home.match(/data-etf-anchors="([^"]+)"/)[1] } } },
+    URLSearchParams,
+    location: { hash: '#radar', search: '?utm_source=github', replace: url => { redirect = url; } }
+  });
+  assert.equal(redirect, '/etf/?utm_source=github#radar');
+  runInNewContext(await read('library/home.js'), {
+    document: { body: { dataset: { etfAnchors: 'radar' } } },
+    URLSearchParams,
+    location: { hash: '', search: '?view=existing-share', replace: url => { redirect = url; } }
+  });
+  assert.equal(redirect, '/workbench?view=existing-share');
+
+  const { default: worker } = await import(pathToFileURL(join(directory, '_worker.js')));
+  const origin = 'https://etf.jtxaionline.com';
+  const assets = {
+    async fetch(request) {
+      assert.equal(new URL(request.url).pathname, '/library/catalog.json');
+      return new Response(request.method === 'HEAD' ? null : await read('library/catalog.json'), {
+        headers: { 'content-type': 'application/json' }
+      });
+    }
+  };
+  const catalog = await worker.fetch(new Request(origin + '/api/cases'), { ASSETS: assets });
+  const data = await catalog.json();
+  assert.equal(data.repository, 'https://github.com/FTShare-Lab/FtShare_fincase');
+  assert.deepEqual(data.cases.map(item => item.entry), ['/etf/', '/vix/', '/basis/', '/cases/synthetic-csi300-vix-observation/']);
+  for (const entry of data.cases) {
+    assert.ok(home.includes(`src="${entry.preview}"`));
+    const image = await readFile(join(directory, entry.preview));
+    assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
+  }
+  assert.equal(await (await worker.fetch(new Request(origin + '/api/cases', { method: 'HEAD' }), { ASSETS: assets })).text(), '');
+  assert.equal((await worker.fetch(new Request(origin + '/api/cases', { method: 'POST' }), { ASSETS: assets })).status, 405);
+  const health = await (await worker.fetch(new Request(origin + '/api/health'))).json();
+  assert.match(health.latest_flow_date, /^\d{4}-\d{2}-\d{2}$/);
+  assert.ok(Object.hasOwn(health, 'latest_market_date'));
+  const request = (route, options) => worker.fetch(new Request(origin + route, options), { ASSETS: assets });
+  assert.match(await (await request('/create')).text(), /从空白开始/);
+  assert.match(await (await request('/workbench')).text(), /保存草稿/);
+  const preview = await (await request('/preview')).text();
+  assert.match(preview, /FTShare-Lab\/FtShare_fincase\/fork/);
+  assert.doesNotMatch(preview, /ftshare-dashboard-cases/);
+  const workbench = await (await request('/api/catalog')).json();
+  assert.ok(workbench.datasets.every(dataset => dataset.snapshots.every(snapshot => snapshot.mode === 'sample')));
+  const resolveView = config => request('/api/resolve', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config)
+  });
+  const resolved = await resolveView(workbench.presets.find(preset => preset.id === 'etf').config);
+  assert.equal(resolved.status, 200);
+  const board = await resolved.json();
+  assert.ok(board.charts.length > 0);
+  assert.match(await (await request(board.viewUrl)).text(), /保存草稿/);
+  const legacy = await (await resolveView(workbench.templates[0].example)).json();
+  const legacySearch = new URL(legacy.viewUrl, origin).search;
+  assert.match(await (await request('/workbench' + legacySearch)).text(), /src="\/app.js"/);
+  const exportFiles = contributionFiles(board,
+    { slug: 'etf-example', author: 'FtShare', description: '验证样例贡献包' },
+    { css: '', charts: '', render: '' });
+  assert.match(exportFiles['cases/etf-example/site/index.html'], /src="\/echarts\.min\.js"/);
+  assert.throws(() => contributionFiles(board,
+    { slug: 'basis-monitor', author: 'FtShare', description: '保留的案例地址' },
+    { css: '', charts: '', render: '' }), /新的英文案例标识/);
+  assert.equal((await request('/api/load', { method: 'POST' })).status, 405);
+});

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>创建我的看板 · FtShare</title>
+  <link rel="stylesheet" href="/author.css">
+  <script type="module" src="/create.js"></script>
+</head>
+<body>
+<header class="author-top"><div class="author-wrap author-row">
+  <a href="/" class="author-brand"><img src="/ftai-mark.svg" width="28" height="28" alt="">FtShare</a>
+  <a href="/">返回看板库</a>
+</div></header>
+<main class="author-wrap author-main">
+  <h1>创建我的看板</h1>
+  <p class="muted">从已有案例的可编辑样例开始，或创建一张空白看板。</p>
+  <div class="starter-grid" id="starter-grid">
+    <article class="author-card">
+      <h2>空白看板</h2>
+      <p>选择数据，从第一张图开始。</p>
+      <a class="action solid" href="/workbench?preset=blank&amp;author=1">从空白开始</a>
+    </article>
+    <article class="author-card">
+      <h2>ETF 资金观测台</h2>
+      <p>从净申赎、区间累计和指数对照开始。</p>
+      <a class="action" href="/workbench?copy=etf&amp;author=1">复制 ETF 样例</a>
+    </article>
+    <article class="author-card">
+      <h2>波动与资金观察台</h2>
+      <p>从恐慌指数、ETF 价格和净申赎开始。</p>
+      <a class="action" href="/workbench?copy=vix&amp;author=1">复制 VIX 样例</a>
+    </article>
+  </div>
+  <section class="draft-section" aria-labelledby="draft-title">
+    <h2 id="draft-title">我的草稿</h2>
+    <p class="muted">草稿保存在当前浏览器。需要跨设备使用时，可从编辑页导出配置。</p>
+    <p id="draft-status" role="status"></p>
+    <ul id="draft-list"></ul>
+  </section>
+</main>
+</body>
+</html>

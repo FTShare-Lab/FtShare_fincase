@@ -1,0 +1,17 @@
+.basis { padding-block: clamp(2rem, 6vw, 4rem); }
+.basis h1 { font-size: clamp(2rem, 5vw, 3.4rem); line-height: 1.15; letter-spacing: -0.035em; }
+.basis h2 { font-size: clamp(1.25rem, 3vw, 1.65rem); }
+.basis section { scroll-margin-top: 1.25rem; }
+.subtitle, .basis-caption { color: var(--muted); line-height: 1.65; }
+.subtitle { margin-top: 0.7rem; }
+.basis-controls { display: flex; flex-wrap: wrap; gap: 0.85rem 1.4rem; margin-block: 1.25rem; }
+.basis-controls label { display: grid; gap: 0.4rem; font-size: 0.875rem; font-weight: 650; }
+.basis-controls select, .basis-controls input { min-height: 40px; padding: 0.45rem 0.7rem; border: 1px solid var(--border); border-radius: 0.5rem; background: var(--surface); color: var(--ink); font: inherit; }
+.basis-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.7rem; margin: 1rem 0; }
+.basis-stats div { min-width: 0; padding: 0.8rem; border: 1px solid var(--border); border-radius: 0.65rem; background: var(--surface); }
+.basis-stats dt { color: var(--muted); font-size: 0.8rem; }
+.basis-stats dd { margin: 0.45rem 0 0; font-size: clamp(1rem, 2vw, 1.5rem); font-weight: 750; font-variant-numeric: tabular-nums; }
+.basis-chart { margin-top: 1.25rem; padding: clamp(0.8rem, 3vw, 1.5rem); border: 1px solid var(--border); border-radius: 0.85rem; background: var(--surface); }
+.chart-canvas { height: clamp(290px, 45vw, 430px); width: 100%; }
+.basis-caption { font-size: 0.85rem; }
+@media (max-width: 650px) { .basis-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
