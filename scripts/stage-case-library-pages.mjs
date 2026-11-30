@@ -36,8 +36,6 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const etf = await preparePages(join(root, 'cases/etf'), { destination: directory });
     await mkdir(join(directory, 'etf'));
     await mkdir(join(directory, 'basis'));
-    const community = 'cases/synthetic-csi300-vix-observation';
-    await mkdir(join(directory, community), { recursive: true });
     const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
     await Promise.all([
       writeFile(join(directory, 'etf/index.html'), etfHtml.replace('<div class="header-actions">',
@@ -45,8 +43,6 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       ...['index.html', 'basis.css', 'app.js', 'sample.mjs'].map(file =>
         copyFile(join(root, 'cases/basis/site', file), join(directory, 'basis', file))),
-      ...['index.html', 'app.js', 'board.json'].map(file =>
-        copyFile(join(root, community, 'site', file), join(directory, community, file))),
       ...vixFiles.map(async file => {
         const destination = join(directory, 'vix', file);
         await mkdir(dirname(destination), { recursive: true });

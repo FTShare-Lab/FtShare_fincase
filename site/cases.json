@@ -28,15 +28,5 @@
     "entry": "/basis/",
     "source": "cases/basis/",
     "tags": ["股指期货", "基差"]
-  },
-  {
-    "id": "synthetic-csi300-vix-observation",
-    "title": "沪深300 VIX 观察样例",
-    "description": "查看由工作台创建的 64 个模拟日频观测，了解贡献案例的成品形式。",
-    "author": "jasperyeoh",
-    "data": "模拟样例",
-    "entry": "/cases/synthetic-csi300-vix-observation/",
-    "source": "cases/synthetic-csi300-vix-observation/",
-    "tags": ["VIX", "社区贡献"]
   }
 ]
