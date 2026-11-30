@@ -38,6 +38,14 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.doesNotMatch(home, /<iframe|echarts|\/api\//);
   assert.match(await read('etf/index.html'), /ETF 资金观测台/);
   assert.match(await read('basis/index.html'), /合成样例/);
+  const divergence = await read('cases/etf-divergence/index.html');
+  assert.match(divergence, /宽基 ETF 份额背离信号/);
+  assert.match(divergence, /合成样例/);
+  assert.match(divergence, /href="\/library\/navigation.css"/);
+  for (const file of ['app.mjs', 'sample.mjs', 'signal.mjs', 'style.css', 'plotly.min.js', 'PLOTLY-LICENSE.txt']) {
+    assert.ok((await read('cases/etf-divergence/' + file)).length);
+  }
+  await assert.rejects(read('cases/etf-divergence/data.js'), { code: 'ENOENT' });
   await assert.rejects(read('cases/synthetic-csi300-vix-observation/index.html'), { code: 'ENOENT' });
   assert.match(await read('vix/index.html'), /href="\/etf\/">ETF/);
   assert.match(await read('vix/index.html'), /\/api\/vix\/charts/);
@@ -93,7 +101,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const catalog = await worker.fetch(new Request(origin + '/api/cases'), { ASSETS: assets });
   const data = await catalog.json();
   assert.equal(data.repository, 'https://github.com/FTShare-Lab/FtShare_fincase');
-  assert.deepEqual(data.cases.map(item => item.entry), ['/etf/', '/vix/', '/basis/']);
+  assert.deepEqual(data.cases.map(item => item.entry), ['/etf/', '/vix/', '/basis/', '/cases/etf-divergence/']);
   for (const entry of data.cases) {
     assert.ok(home.includes(`src="${entry.preview}"`));
     const image = await readFile(join(directory, entry.preview));

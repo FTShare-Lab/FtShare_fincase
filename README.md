@@ -9,6 +9,7 @@
 | **A股 ETF 资金观测台** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/etf/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index#radar) · [源码与部署](cases/etf/) |
 | **A股 VIX 波动与资金观察台** | 六类指数的恐慌指数、ETF价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index) · [产品介绍](cases/vix/) |
 | **股指期货基差监测** | 四组合约年化基差、指数走势和样例回测 | [在线体验](https://etf.jtxaionline.com/basis/) · [合成样例说明](cases/basis/) |
+| **宽基 ETF 份额背离信号** | 净申赎与指数涨跌的背离、信号密度和事件检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/) · [合成样例说明](cases/etf-divergence/) |
 
 ## 运行 ETF 看板
 
@@ -31,6 +32,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 - `cases/etf/`：ETF 看板源码、示例、截图和部署说明。
 - `cases/vix/`：VIX 看板产品入口。
 - `cases/basis/` 存放股指期货基差看板与合成样例。
+- `cases/etf-divergence/` 存放宽基 ETF 份额背离看板与合成样例。
 - `cases/workbench/` 存放样例工作台、贡献导出和 Agent API。
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。
