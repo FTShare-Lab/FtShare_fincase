@@ -1,8 +1,8 @@
-# FtShare 金融应用案例
+# FtShare FinCases · 金融应用案例集
 
-基于 **FtShare 数据服务** 构建的市场观察工具，从成交异动、资金流向到波动变化。
+基于 **FtShare 数据服务** 的开源金融应用案例集。在线浏览交互看板，按源码复现，也欢迎通过 Fork 和 Pull Request 贡献案例。
 
-[浏览 FtShare 看板库](https://etf.jtxaionline.com/) · [贡献案例](CONTRIBUTING.md)
+[浏览 FtShare FinCases](https://etf.jtxaionline.com/) · [开源社区](https://etf.jtxaionline.com/contribute/) · [贡献指南](CONTRIBUTING.md)
 
 | 产品 | 用它观察 | 入口 |
 |---|---|---|

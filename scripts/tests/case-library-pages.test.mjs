@@ -53,6 +53,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
 
   const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture, communityDirectory, allowDemo: true });
   const read = path => readFile(join(directory, path), 'utf8');
+  assert.equal(await read('library/ftai-mark.svg'), await read('assets/ftai-mark.svg'));
   const home = await read('index.html');
   assert.match(home, /<h1>ETF 资金观测台/);
   assert.equal(home.replace(/<script>if \(new URLSearchParams[\s\S]+?<\/script>\n/, ''), await read('etf/index.html'));
@@ -111,41 +112,54 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await assert.rejects(read('vix/data/board.json'), { code: 'ENOENT' });
   assert.equal(await read('assets/attribution.js'), files['../assets/attribution.js']);
   await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
-  assert.match(await read('contribute/index.html'), /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
+  const contribution = await read('contribute/index.html');
+  assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
+  assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/fork/);
+  assert.match(contribution, /<h1>开源社区<\/h1>/);
+  assert.doesNotMatch(contribution, /href="\/create"/);
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
   const caseRoutes = ['/etf/', '/vix/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
-    const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">([\s\S]+?)<\/nav>/)?.[1];
-    assert.ok(nav);
-    if (caseRoutes.includes(active)) {
-      const links = html.match(/<nav class="ft-side-cases" aria-label="案例导航">([\s\S]+?)<\/nav>/)?.[1];
-      assert.ok(links);
-      assert.deepEqual(linkPaths(links), caseRoutes);
-      assert.equal(links.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
-      assert.deepEqual(linkPaths(nav), ['/create', '/contribute/']);
-      assert.match(html, /aria-controls="ft-side" aria-expanded="false"/);
-    } else {
-      const menu = nav.match(/<details class="ft-case-menu">\s*<summary class="ft-case-trigger">案例库<\/summary>([\s\S]+?)<\/details>/);
-      assert.ok(menu);
-      assert.deepEqual(linkPaths(menu[1]), caseRoutes);
-      assert.deepEqual(linkPaths(nav.replace(menu[0], '')), ['/create', '/contribute/']);
-      assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
-    }
+    const header = html.match(/<header class="ft-nav">([\s\S]+?)<\/header>/)?.[1];
+    assert.ok(header);
+    assert.equal(linkPaths(header)[0], '/');
+    assert.match(header, /href="https:\/\/ftai\.chat\/ftshare\?[^"]+utm_content=header_cta[^"]*"[^>]*><span class="ft-nav-cta-prefix">即刻<\/span><span>体验 FtShare<\/span>/);
+    assert.doesNotMatch(header, /开源社区|aria-controls="ft-side"/);
+    assert.match(header, /class="ft-nav-product">金融应用案例集<\/span>/);
+    assert.match(header, /aria-label="金融应用案例集，FtShare FinCases"/);
+    assert.match(header, /class="ft-nav-english" lang="en">FtShare FinCases<\/span>/);
+    assert.match(header, /class="ft-nav-brand"[^>]+><img src="\/library\/ftai-mark.svg"/);
+    assert.equal((html.match(/data-ft-theme-toggle/g) ?? []).length, 1);
+    assert.doesNotMatch(html, /data-theme-choice=|id="theme"/);
+    const sidebar = html.match(/<aside class="ft-side"[\s\S]+?<\/aside>/)?.[0];
+    assert.ok(sidebar);
+    assert.match(sidebar, /<h2 class="ft-side-title">金融案例<\/h2>/);
+    assert.deepEqual([...sidebar.matchAll(/class="ft-case-link" href="([^"]+)"/g)].map(match => match[1]), caseRoutes);
+    assert.equal(sidebar.match(/href="([^"]+)" aria-current="page"/)?.[1], [...caseRoutes, '/contribute/'].includes(active) ? active : undefined);
+    assert.match(sidebar, /<\/ul>\s*<a class="ft-side-community" href="\/contribute\/"(?: aria-current="page")?>开源社区/);
     assert.match(html, /href="\/library\/navigation.css"/);
-    assert.match(html, /<header class="ft-nav">[\s\S]+class="ft-nav-toggle" aria-controls="ft-site-links" aria-expanded="false"/);
     assert.equal((html.match(/体验 FtShare/g) ?? []).length, 1);
-    assert.match(html, /<footer class="ft-footer">[\s\S]*href="https:\/\/ftai\.chat\/ftshare\?/);
+    assert.doesNotMatch(html, /class="ft-footer"/);
   }
   for (const [file, active] of [['index.html', '/etf/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
     ['cases/etf-example/index.html', '/cases/etf-example/'],
     ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
   for (const file of ['etf/index.html', 'vix/index.html']) {
     const chartPage = await read(file);
-    assert.match(chartPage, /aria-controls="ft-side" aria-expanded="false"/);
+    assert.doesNotMatch(chartPage, /id="ft-side-(launch|close|backdrop)"/);
     const sidebar = chartPage.match(/<aside class="ft-side"[\s\S]*?<\/aside>/)?.[0];
-    assert.match(sidebar, /当前看板图表/);
-    assert.doesNotMatch(sidebar, /全站导航/);
+    assert.match(sidebar, /aria-current="page">[\s\S]*?<\/a><div class="ft-case-chapters">/);
+    assert.doesNotMatch(sidebar, /<details|当前案例目录/);
+    if (file.startsWith('etf/')) {
+      const chapters = sidebar.match(/<div class="ft-etf-chapters"[^>]*>([\s\S]*?)<\/div>/)?.[1];
+      assert.deepEqual(linkPaths(chapters), ['#radar', '#part1', '#part2', '#part3']);
+      for (const chapter of ['ETF 异动雷达', '盘中分钟观测', 'ETF 放量信号', '日度资金全景']) assert.ok(chapters.includes(chapter));
+      assert.doesNotMatch(sidebar, /href="#chartBroad"/);
+      assert.match(chartPage, /<nav class="ft-etf-chart-links"[^>]*>[\s\S]*?href="#chartBroad"/);
+    } else {
+      assert.match(sidebar, /<div class="ft-case-chapters"><nav id="vixNav"/);
+    }
     assert.doesNotMatch(chartPage, /class="(?:section-nav|chart-sidebar)"/);
   }
 

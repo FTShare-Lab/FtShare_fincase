@@ -3,10 +3,11 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const directory = fileURLToPath(new URL('../../site/', import.meta.url));
-const tools = [
-  ['workbench', '/create', '工作台'],
-  ['contribute', '/contribute/', '贡献指南']
-];
+const logo = '<img src="/library/ftai-mark.svg" alt="" width="34" height="34">';
+const themeButton = `<button class="ft-theme-button" type="button" data-ft-theme-toggle aria-label="切换主题" hidden>
+  <svg class="ft-theme-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.4 1.4m11.2 11.2L19 19M5 19l1.4-1.4M19 5l-1.4 1.4"/></svg>
+  <svg class="ft-theme-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 14.2A9 9 0 0 1 9.8 3.2a9 9 0 1 0 11 11Z"/></svg>
+</button>`;
 const chartDirectories = {
   etf: /<nav class="chart-directory"[\s\S]*?<\/nav>/,
   vix: /<nav id="vixNav"[\s\S]*?<\/nav>/,
@@ -16,26 +17,17 @@ const characters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'":
 export const escapeHtml = value => value.replace(/[&<>"']/g, character => characters[character]);
 
 export function addSiteNavigation(html, section, cases, activeCaseId) {
-  const side = Boolean(activeCaseId);
+  const side = cases.length > 0;
   const current = isCurrent => isCurrent ? ' aria-current="page"' : '';
-  const brand = '<a class="ft-nav-brand" href="/" aria-label="FtShare · ETF 资金观测台"><span class="ft-nav-mark" aria-hidden="true"><i></i><i></i><i></i></span>FtShare</a>';
-  const caseLinks = cases.map(item => `<a href="${item.entry}"${current(item.id === activeCaseId)}>${escapeHtml(item.title)}</a>`).join('\n');
-  const caseGroup = kind => cases.filter(item => item.kind === kind).map(item => `<a href="${item.entry}"${current(item.id === activeCaseId)}>
-    <span>${escapeHtml(item.title)}</span>${kind === 'community' ? `<small>${escapeHtml(item.author)}</small>` : ''}</a>`).join('\n');
-  const community = caseGroup('community');
-  const toolLinks = tools.map(([name, path, label]) => `<a class="ft-nav-${name}" href="${path}"${current(section === name)}>${label}</a>`).join('\n');
-  const siteLinks = `<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">
-    ${side ? '' : `<details class="ft-case-menu">
-      <summary class="ft-case-trigger">案例库</summary>
-      <div class="ft-case-list">
-        ${caseLinks}
-      </div>
-    </details>`}
-    ${toolLinks}
-  </nav>`;
-  const github = '<a href="https://github.com/FTShare-Lab/FtShare_fincase">GitHub</a>';
+  const brand = `<a class="ft-nav-brand" href="/" aria-label="金融应用案例集，FtShare FinCases">${logo}<span class="ft-nav-name"><span class="ft-nav-product">金融应用案例集</span><span class="ft-nav-english" lang="en">FtShare FinCases</span></span></a>`;
+  const shortTitles = {
+    'etf-flow': 'ETF 资金',
+    'vix-watch': '波动与资金',
+    'basis-monitor': '股指期货基差',
+    'etf-divergence': '宽基 ETF 份额背离'
+  };
   const product = section === 'etf' ? 'a-share-etf-board' : section === 'vix' ? 'a-share-vix-board' : 'fincase-' + section;
-  const experience = `<a data-ftshare-link="header_cta" href="https://ftai.chat/ftshare?utm_source=${product}&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem&amp;utm_content=header_cta" target="_blank" rel="noopener noreferrer">体验 FtShare <span aria-hidden="true">↗</span></a>`;
+  const experience = `<a class="ft-nav-experience" data-ftshare-link="header_cta" href="https://ftai.chat/ftshare?utm_source=${product}&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem&amp;utm_content=header_cta" target="_blank" rel="noopener noreferrer"><span class="ft-nav-cta-prefix">即刻</span><span>体验 FtShare</span><span class="ft-nav-external" aria-hidden="true">↗</span></a>`;
   let chartLinks = '';
   if (section === 'etf' || section === 'vix') {
     html = html.replace(/<a class="official(?:-link)?"[^>]*href="https:\/\/ftai\.chat\/ftshare[^"]*"[^>]*>\s*即刻体验 FtShare[\s\S]*?<\/a>/, '');
@@ -47,45 +39,64 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
       .replace(/<button class="nav-backdrop"[^>]*><\/button>/, '')
       .replace(/<nav class="section-nav"[\s\S]*?<\/nav>/, '');
   }
-  const launch = `<button id="ft-side-launch" class="ft-side-button" type="button" aria-controls="ft-side" aria-expanded="false" aria-label="展开案例导航" hidden>
-    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12"/></svg>案例
-  </button>`;
+  if (section === 'etf') {
+    const chapters = [{ id: 'radar', title: 'ETF 异动雷达', radar: true }];
+    const groups = /<div class="directory-group"><a class="directory-section" href="#(part[123])">[^<]+<\/a>([\s\S]*?)<\/div>/g;
+    for (const [, id, links] of chartLinks.matchAll(groups)) {
+      const content = `<div class="section-content" id="${id}Content">`;
+      const title = html.match(new RegExp(`aria-controls="${id}Content"><span class="section-number">[^<]+</span><span>([^<]+)</span>`))?.[1];
+      if (!title || !html.includes(content)) throw new Error('Missing ETF section ' + id);
+      chapters.push({ id, title });
+      html = html.replace(content, content + `<nav class="ft-etf-chart-links" aria-label="${escapeHtml(title)}图表">${links}</nav>`);
+    }
+    if (chapters.length !== 4) throw new Error('Expected three directory groups and the ETF radar');
+    chartLinks = `<div class="ft-etf-chapters" aria-label="本页章节">${chapters.map(({ id, title, radar }) =>
+      `<a href="#${id}"${radar ? ' data-radar-link hidden' : ''}>${title}</a>`).join('')}</div>`;
+  }
+  if (section === 'etf') html = html.replace(/<div class="top-line">[\s\S]*?(?=<div class="hero-heading")/, '');
+  if (section === 'vix') html = html.replace(/<div class="topline">[\s\S]*?(?=<div class="hero")/, '');
+  if (section === 'workbench') html = html.replace(/<button[^>]+id="theme"[^>]*>[^<]*<\/button>/, '')
+    .replace(/<a class="brand"[^>]+href="\/"[\s\S]*?<\/a>/, '');
   const nav = `<header class="ft-nav">
-    <div class="ft-nav-inner ft-site-width">
+    <div class="ft-nav-inner">
       ${brand}
-      ${side ? launch : ''}
-      <button class="ft-nav-toggle" aria-controls="ft-site-links" aria-expanded="false" type="button" hidden>
-        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 5h14M3 10h14M3 15h14"/></svg>菜单
-      </button>
-      ${siteLinks}
+      <div class="ft-nav-actions">${themeButton}${experience}</div>
     </div>
   </header>`;
-  const sidebar = `<div class="ft-side-backdrop" id="ft-side-backdrop" hidden></div>
-  <aside class="ft-side" id="ft-side" aria-labelledby="ft-side-title">
-    <div class="ft-side-head">${brand}<button id="ft-side-close" class="ft-side-button" type="button" aria-label="收起案例导航" hidden>
-      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="2"/><path d="M8 4v12m5-9-3 3 3 3"/></svg>
-    </button></div>
-    <div class="ft-side-scroll">
-      <nav class="ft-side-cases" aria-label="案例导航"><p id="ft-side-title">案例库</p>
-        ${caseGroup('local')}
-        ${community ? `<p>社区案例</p>${community}` : ''}
-      </nav>
-      ${chartLinks ? `<details class="ft-side-charts"><summary>当前看板图表</summary>${chartLinks}</details>` : ''}
+  const caseGroup = kind => cases.filter(item => item.kind === kind).map(item => {
+    const selected = item.id === activeCaseId;
+    const title = escapeHtml(shortTitles[item.id] ?? item.title);
+    const chapters = selected && chartLinks ? `<div class="ft-case-chapters">${chartLinks}</div>` : '';
+    return `<li class="ft-side-case"><a class="ft-case-link" href="${item.entry}"${current(selected)}>
+      <span>${title}</span>${kind === 'community' ? `<small>${escapeHtml(item.author)}</small>` : ''}</a>${chapters}</li>`;
+  }).join('\n');
+  const community = caseGroup('community');
+  const sidebar = `<aside class="ft-side" id="ft-side" aria-label="金融案例与开源社区">
+    <div class="ft-side-panel">
+      <div class="ft-side-scroll">
+        <nav aria-label="站点导航">
+          <h2 class="ft-side-title">金融案例</h2>
+          <ul class="ft-side-cases" aria-label="金融案例">
+            ${caseGroup('local')}
+            ${community}
+          </ul>
+          <a class="ft-side-community" href="/contribute/"${current(section === 'contribute')}>开源社区</a>
+        </nav>
+      </div>
     </div>
-    <nav class="ft-side-tools" aria-label="工作台与贡献">${toolLinks}</nav>
   </aside>`;
-  const footer = `<footer class="ft-footer">
-    <div class="ft-site-width ft-footer-inner"><a class="ft-footer-brand" href="/">FtShare</a>${github}${experience}</div>
-  </footer>`;
   return html
-    .replace('</head>', '<link rel="stylesheet" href="/library/navigation.css">\n<script type="module" src="/library/navigation.js"></script>\n</head>')
+    .replace('</head>', '<script src="/library/theme.js"></script>\n<link rel="stylesheet" href="/library/navigation.css">\n<script type="module" src="/library/navigation.js"></script>\n</head>')
     .replace(/<body\b([^>]*)>(\s*<a class="skip-link"[^>]*>[^<]*<\/a>)?/i, ($match, attributes, skip = '') =>
-      `<body${attributes} data-ft-navigation="${section}"${side ? ' data-ft-sidebar' : ''}>${skip}\n${nav}${side ? '\n' + sidebar + '\n<div class="ft-dashboard-content">' : ''}`)
-    .replace('</body>', `${side ? '</div>\n' : ''}${footer}\n</body>`);
+      `<body${attributes} data-ft-navigation="${section}"${side ? ' data-ft-sidebar' : ''}>${skip}\n${nav}${side ? '\n<div class="ft-page-layout">\n' + sidebar + '\n<div class="ft-dashboard-content">' : ''}`)
+    .replace('</body>', side ? '</div>\n</div>\n</body>' : '</body>');
 }
 
 export async function copyNavigationAssets(output) {
   const dest = join(output, 'library');
   await mkdir(dest, { recursive: true });
-  await Promise.all(['navigation.css', 'navigation.js'].map(name => copyFile(join(directory, name), join(dest, name))));
+  await Promise.all([
+    ...['navigation.css', 'navigation.js', 'theme.js'].map(name => copyFile(join(directory, name), join(dest, name))),
+    copyFile(new URL('../../cases/etf/src/assets/ftai-mark.svg', import.meta.url), join(dest, 'ftai-mark.svg'))
+  ]);
 }

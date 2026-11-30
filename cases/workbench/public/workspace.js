@@ -1233,24 +1233,28 @@ async function init() {
     render([]);
   }
 }
-function applyTheme(dark) {
-  document.documentElement.dataset.theme = dark ? 'dark' : 'light';
-  $('theme').textContent = dark ? '浅色' : '深色';
-  $('theme').setAttribute('aria-pressed', String(dark));
-  plots.forEach(stylePlot);
+const themeControl = $('theme');
+if (themeControl) {
+  function applyTheme(dark) {
+    document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    themeControl.textContent = dark ? '浅色' : '深色';
+    themeControl.setAttribute('aria-pressed', String(dark));
+    plots.forEach(stylePlot);
+  }
+  applyTheme(localStorage.getItem('ftshare-workbench-theme') === 'dark');
+  themeControl.onclick = () => {
+    const dark = document.documentElement.dataset.theme !== 'dark';
+    applyTheme(dark);
+    localStorage.setItem('ftshare-workbench-theme', dark ? 'dark' : 'light');
+  };
+} else {
+  window.addEventListener('ftshare:theme-change', () => plots.forEach(stylePlot));
 }
-
-applyTheme(localStorage.getItem('ftshare-workbench-theme') === 'dark');
 function setCompactControls() {
   for (const id of ['more-actions', 'board-actions']) $(id).open = !compactScreen.matches;
 }
 compactScreen.addEventListener('change', setCompactControls);
 setCompactControls();
-$('theme').onclick = () => {
-  const dark = document.documentElement.dataset.theme !== 'dark';
-  applyTheme(dark);
-  localStorage.setItem('ftshare-workbench-theme', dark ? 'dark' : 'light');
-};
 window.addEventListener('resize', () => {
   for (const plot of plots) {
     plot.chart.resize();

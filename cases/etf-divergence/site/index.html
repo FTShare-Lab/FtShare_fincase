@@ -19,10 +19,17 @@
 <noscript>启用 JavaScript 后可查看交互图表。</noscript>
 
 <!-- ============ 复现 ============ -->
-<section id="s-rep" data-title="复现（交互）">
+<section id="s-rep" data-title="信号探索">
 <div class="card">
-<h2>交互信号与密度表现</h2>
-<div class="ctrl" id="ctrl"></div>
+<div class="signal-card-head">
+  <h2>背离信号与密度</h2>
+  <button type="button" class="b" id="reset-filters">恢复默认</button>
+</div>
+<div class="signal-filters" id="ctrl"></div>
+<details class="signal-advanced">
+  <summary>高级筛选</summary>
+  <div class="signal-filters" id="advanced-ctrl"></div>
+</details>
 <div class="banner" id="rep-banner"></div>
 <div id="rep-chart" style="height:640px"></div>
 </div>
@@ -78,8 +85,9 @@
 <div class="card">
 <h2>4. 事件前后的平均路径</h2>
 <p class="note">横轴为相对事件日的交易日数。左轴为上证累计对数收益（%）及其 25% 与 75% 分位。右轴为宽基 ETF 累计净申赎（占规模 %）。</p>
-<div class="ctrl"><label>事件 <select id="path-sel"></select></label></div>
+<div class="ctrl" id="path-controls"><label>事件 <select id="path-sel"></select></label></div>
 <div id="path-chart" style="height:480px"></div>
+<p class="note signal-empty" id="path-empty" hidden>暂无同时覆盖价格和资金的完整事件窗口。</p>
 </div>
 </section>
 

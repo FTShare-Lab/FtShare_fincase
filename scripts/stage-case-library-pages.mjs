@@ -99,6 +99,8 @@ export async function stageCaseLibraryPages(vixDirectory, {
     await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(publicVixHtml, 'vix', cases, 'vix-watch'));
     await writeFile(join(directory, 'vix/app.js'), vixApp.replace(sourceFetch,
       "const res=await fetch('" + chartEndpoint + "',options);")
+      .replace(/^\$\('#theme'\)\.onclick=.*\r?\n^\$\('#theme'\)\.textContent=.*$/gm,
+        "window.addEventListener('ftshare:theme-change',()=>{if(board)render();});")
       .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)')
       .replace('const edge=nav.getBoundingClientRect().bottom+48;', 'const edge=100;')
       .replace("const link=links[index];nav.scrollTo({left:link.offsetLeft-nav.offsetLeft-(nav.clientWidth-link.offsetWidth)/2,behavior:'auto'});", ''));

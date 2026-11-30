@@ -11,6 +11,15 @@ const range = byId('range');
 async function start() {
   const chart = globalThis.echarts.init(chartRoot);
   const cache = new Map();
+  function updateChartTheme() {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    const color = dark ? '#a9bec7' : '#506461';
+    chart.setOption({
+      legend: { textStyle: { color } },
+      xAxis: { axisLabel: { color } },
+      yAxis: [{ axisLabel: { color }, splitLine: { lineStyle: { color: dark ? '#28414b' : '#e5eeeb' } } }, { axisLabel: { color } }]
+    });
+  }
   for (const [code, { name, contract }] of Object.entries(instruments)) {
     picker.add(new Option(`${name}（${contract}）`, code));
   }
@@ -65,10 +74,14 @@ async function start() {
         { name: '两日变化（百分点）', type: 'bar', itemStyle: { opacity: 0.42 }, data: rows.map(row => row[4]) }
       ]
     }, { notMerge: true });
+    updateChartTheme();
     chartRoot.setAttribute('aria-busy', 'false');
   }
   picker.addEventListener('change', render);
   range.addEventListener('change', render);
+  window.addEventListener('ftshare:theme-change', () => {
+    if (cache.has(picker.value)) updateChartTheme();
+  });
   const observer = new ResizeObserver(() => chart.resize());
   observer.observe(chartRoot);
   await render();

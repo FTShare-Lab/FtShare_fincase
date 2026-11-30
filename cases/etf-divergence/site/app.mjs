@@ -44,27 +44,42 @@ secs.forEach(s => { const b = document.createElement('button'); b.textContent = 
 const IDXN = {"000001": "上证指数", "000300": "沪深300", "000016": "上证50", "000905": "中证500", "000852": "中证1000", "399006": "创业板指", "000688": "科创50"};
 const FLOWN = {all: "全部宽基 ETF", "沪深300": "仅沪深300 ETF", "中证A500": "仅 A500 ETF", "科创": "仅科创 ETF", "创业板": "仅创业板 ETF", "中证1000": "仅 1000 ETF", "中证500": "仅 500 ETF"};
 const CTRL = [
+  ['idx', '标的', IDXN, '000001'],
+  ['flow', '资金口径', FLOWN, 'all'],
+  ['year', '年份', {all: '全部', ...Object.fromEntries([...new Set(X.map(date => date.slice(0, 4)))].map(year => [year, year]))}, 'all'],
   ['cal', '口径', {dev: '背离口径', flow: '纯资金口径', price: '纯价格口径'}, 'dev'],
   ['w', '周期', {3: '滚动3D', 5: '滚动5D', 10: '滚动10D', 20: '滚动20D'}, '5'],
   ['q', '极端分位', {0.01: '1%', 0.025: '2.5%', 0.05: '5%', 0.1: '10%'}, '0.025'],
-  ['idx', '标的', IDXN, '000001'],
-  ['flow', '资金口径', FLOWN, 'all'],
   ['mode', '分位方式', {full: '全样本（事后）', expanding: '扩展窗口（仅截至当日）'}, 'expanding'],
   ['L', '密度回看', {3: '近3交易日', 5: '近5交易日', 10: '近10交易日'}, '5'],
   ['trend', '事件卖出过滤', {1: '上证150日收益为正', 0: '不过滤'}, '1'],
-  ['sign', '方向约束(仅背离口径)', {1: '资金与指数反向', 0: '不要求'}, '1'],
+  ['sign', '背离方向约束', {1: '资金与指数反向', 0: '不要求'}, '1'],
   ['count', '计数方式', {first: '每簇各等级首次达到', all: '全部信号日'}, 'first'],
-  ['year', '图与明细年份', {all: '全部', ...Object.fromEntries([...new Set(X.map(date => date.slice(0, 4)))].map(year => [year, year]))}, 'all'],
 ];
 function buildCtrl() {
-  const c = document.getElementById('ctrl');
-  CTRL.forEach(([k, lab, opts, def]) => {
-    const l = document.createElement('label'); l.innerHTML = lab + ' ';
-    const s = document.createElement('select'); s.id = 'c-' + k;
-    Object.entries(opts).forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (v == def) o.selected = true; s.appendChild(o) });
-    s.onchange = drawRep; l.appendChild(s); c.appendChild(l);
-  });
-  const b = document.createElement('button'); b.className = 'b'; b.textContent = '恢复默认'; b.onclick = () => { CTRL.forEach(([k, , , d]) => document.getElementById('c-' + k).value = d); drawRep() }; c.appendChild(b);
+  const common = document.getElementById('ctrl');
+  const advanced = document.getElementById('advanced-ctrl');
+  const commonKeys = new Set(['idx', 'flow', 'year', 'cal', 'w', 'q']);
+  for (const [key, label, options, defaultValue] of CTRL) {
+    const field = document.createElement('label');
+    const select = document.createElement('select');
+    field.textContent = label;
+    select.id = 'c-' + key;
+    for (const [value, text] of Object.entries(options)) {
+      const option = document.createElement('option');
+      option.value = value;
+      option.textContent = text;
+      option.selected = value === defaultValue;
+      select.appendChild(option);
+    }
+    select.onchange = drawRep;
+    field.appendChild(select);
+    (commonKeys.has(key) ? common : advanced).appendChild(field);
+  }
+  document.getElementById('reset-filters').onclick = () => {
+    for (const [key, , , defaultValue] of CTRL) document.getElementById('c-' + key).value = defaultValue;
+    drawRep();
+  };
 }
 const opt = () => { const o = {}; CTRL.forEach(([k]) => o[k] = document.getElementById('c-' + k).value); o.w = +o.w; o.q = +o.q; o.L = +o.L; o.trend = o.trend === '1'; o.sign = o.sign === '1'; return o };
 const LV = ['', '弱', '强', '超强'];
@@ -205,7 +220,11 @@ function drawTest() {
   const ps = document.getElementById('path-sel'); Object.keys(R.paths).forEach(k => { if (R.paths[k]) { const o = document.createElement('option'); o.textContent = k; ps.appendChild(o) } });
   const drawPath = () => drawEventPath(R.paths[ps.value]);
   if (ps.options.length) { ps.onchange = drawPath; drawPath(); }
-  else document.getElementById('path-chart').textContent = '暂无同时覆盖价格和资金的完整事件窗口';
+  else {
+    document.getElementById('path-controls').hidden = true;
+    document.getElementById('path-chart').hidden = true;
+    document.getElementById('path-empty').hidden = false;
+  }
 
 }
 

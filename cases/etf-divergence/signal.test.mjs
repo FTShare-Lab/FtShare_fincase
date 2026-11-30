@@ -122,9 +122,15 @@ test('all three case pages render and respond to their main controls', async () 
     assert.match(get('market-status').textContent, /FtShare 历史存档/);
     assert.ok(charts.has('rep-chart'));
     assert.match(get('rep-table').innerHTML, /簇首日/);
+    assert.equal(get('ctrl').children.length, 6);
+    assert.equal(get('advanced-ctrl').children.length, 5);
     get('c-w').value = '10';
     get('c-w').onchange();
     assert.match(get('rep-banner').innerHTML, /滚动10D/);
+    get('c-L').value = '10';
+    get('reset-filters').onclick();
+    assert.equal(get('c-L').value, '5');
+    assert.match(get('rep-banner').innerHTML, /滚动5D/);
 
     get('flow-agg').value = '1';
     get('nav').children[1].onclick();

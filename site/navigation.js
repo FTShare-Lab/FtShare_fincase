@@ -14,7 +14,7 @@ function prefetch(link) {
 }
 
 const internalLink = target => target instanceof Element
-  ? target.closest('.ft-nav-links a, .ft-side-cases a, .ft-side-tools a')
+  ? target.closest('.ft-case-link, .ft-side-community')
   : null;
 document.addEventListener('pointerover', event => {
   const link = internalLink(event.target);
@@ -28,104 +28,58 @@ document.addEventListener('pointerout', event => {
 });
 document.addEventListener('focusin', event => prefetch(internalLink(event.target)));
 
-const header = document.querySelector('.ft-nav');
-const caseMenu = header.querySelector('.ft-case-menu');
-const navToggle = header.querySelector('.ft-nav-toggle');
-const mobile = matchMedia('(max-width: 620px)');
-const navOpen = () => navToggle.getAttribute('aria-expanded') === 'true';
-
-function setNavOpen(open) {
-  navToggle.setAttribute('aria-expanded', String(open));
-  if (!open && caseMenu) caseMenu.open = false;
+const root = document.documentElement;
+const colorScheme = matchMedia('(prefers-color-scheme: dark)');
+const themeButton = document.querySelector('[data-ft-theme-toggle]');
+function updateThemeButton() {
+  const next = root.dataset.theme === 'dark' ? '浅色' : '深色';
+  const label = '切换到' + next + '主题';
+  themeButton.setAttribute('aria-label', label);
+  themeButton.title = label;
+}
+function setTheme(mode) {
+  root.dataset.themeMode = mode;
+  root.dataset.theme = mode === 'system' ? (colorScheme.matches ? 'dark' : 'light') : mode;
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', root.dataset.theme === 'dark' ? '#09171f' : '#f2f6f6');
+  updateThemeButton();
+  window.dispatchEvent(new CustomEvent('ftshare:theme-change'));
+}
+themeButton.hidden = false;
+themeButton.addEventListener('click', () => {
+  const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
+  try { localStorage.setItem('ftshare-theme', next); } catch {}
+  setTheme(next);
+});
+updateThemeButton();
+// The ETF page also supports theme changes in its standalone build.
+window.addEventListener('ftshare:theme-change', updateThemeButton);
+if (document.body.dataset.ftNavigation !== 'etf') {
+  colorScheme.addEventListener('change', () => {
+    if (root.dataset.themeMode === 'system') setTheme('system');
+  });
 }
 
-navToggle.hidden = false;
-navToggle.addEventListener('click', () => setNavOpen(!navOpen()));
-mobile.addEventListener('change', () => setNavOpen(false));
-document.addEventListener('click', event => {
-  if (!(event.target instanceof Element)) return;
-  const link = event.target.closest('.ft-nav a');
-  if (caseMenu && (!caseMenu.contains(event.target) || link)) caseMenu.open = false;
-  if (navOpen() && (!header.contains(event.target) || link)) setNavOpen(false);
-});
-header.addEventListener('keydown', event => {
-  if (event.key !== 'Escape') return;
-  if (caseMenu?.open) {
-    event.preventDefault();
-    caseMenu.open = false;
-    caseMenu.querySelector('summary').focus();
-  } else if (navOpen()) {
-    event.preventDefault();
-    setNavOpen(false);
-    navToggle.focus();
-  }
-});
-
-const sidebar = document.getElementById('ft-side');
-if (sidebar) {
-  const launch = document.getElementById('ft-side-launch');
-  const close = document.getElementById('ft-side-close');
-  const backdrop = document.getElementById('ft-side-backdrop');
-  const compact = matchMedia('(max-width: 940px)');
-  const desktopKey = 'ftshare:dashboard-sidebar-folded';
-  const read = key => {
-    try { return localStorage.getItem(key) === '1'; } catch { return false; }
-  };
-  const save = (key, folded) => {
-    try { localStorage.setItem(key, folded ? '1' : '0'); } catch {}
-  };
-  let desktopFolded = read(desktopKey);
-  const rest = [...document.body.children].filter(node => node !== sidebar && node !== backdrop);
-  const chartDirectory = sidebar.querySelector('.ft-side-charts');
-  if (chartDirectory && location.hash) {
-    chartDirectory.open = [...chartDirectory.querySelectorAll('a')].some(link => link.hash === location.hash);
-  }
-
-  function setOpen(open) {
-    const drawer = compact.matches && open;
-    if (drawer) setNavOpen(false);
-    sidebar.hidden = !open;
-    launch.hidden = open;
-    launch.setAttribute('aria-expanded', String(open));
-    backdrop.hidden = !drawer;
-    document.body.toggleAttribute('data-ft-side-folded', !open);
-    document.body.toggleAttribute('data-ft-drawer-open', drawer);
-    for (const node of rest) node.inert = drawer;
-    if (drawer) {
-      sidebar.setAttribute('role', 'dialog');
-      sidebar.setAttribute('aria-modal', 'true');
-    } else {
-      sidebar.removeAttribute('role');
-      sidebar.removeAttribute('aria-modal');
+const chapters = [...document.querySelectorAll('.ft-etf-chapters a')].map(link => ({
+  link, target: document.getElementById(link.hash.slice(1))
+}));
+if (chapters.length) {
+  const header = document.querySelector('.ft-nav');
+  let frame;
+  function updateChapter() {
+    frame = undefined;
+    const readingLine = header.getBoundingClientRect().bottom + 36;
+    const visible = chapters.filter(({ target }) => target && !target.hidden);
+    const current = visible.findLast(({ target }) => target.getBoundingClientRect().top <= readingLine);
+    for (const chapter of chapters) {
+      if (chapter === current) chapter.link.setAttribute('aria-current', 'location');
+      else chapter.link.removeAttribute('aria-current');
     }
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
   }
-
-  function toggle(open, moveFocus = true) {
-    if (!compact.matches) {
-      desktopFolded = !open;
-      save(desktopKey, desktopFolded);
-    }
-    setOpen(open);
-    if (moveFocus) (open ? close : launch).focus({ preventScroll: true });
+  function scheduleChapterUpdate() {
+    frame ??= requestAnimationFrame(updateChapter);
   }
-  close.hidden = false;
-  setOpen(!compact.matches && !desktopFolded);
-  launch.addEventListener('click', () => toggle(true));
-  close.addEventListener('click', () => toggle(false));
-  backdrop.addEventListener('click', () => toggle(false));
-  compact.addEventListener('change', () => setOpen(!compact.matches && !desktopFolded));
-  sidebar.addEventListener('click', event => {
-    if (compact.matches && event.target.closest('a[href^="#"]')) toggle(false);
-  });
-  sidebar.addEventListener('keydown', event => {
-    if (!compact.matches || event.defaultPrevented) return;
-    if (event.key === 'Escape') toggle(false);
-    if (event.key !== 'Tab') return;
-    const visible = [...sidebar.querySelectorAll('a[href],button,summary')].filter(node => node.getClientRects().length);
-    const edge = event.shiftKey ? visible[0] : visible.at(-1);
-    if (document.activeElement !== edge) return;
-    event.preventDefault();
-    (event.shiftKey ? visible.at(-1) : visible[0])?.focus();
-  });
+  window.addEventListener('scroll', scheduleChapterUpdate, { passive: true });
+  window.addEventListener('resize', scheduleChapterUpdate);
+  window.addEventListener('pageshow', scheduleChapterUpdate);
+  scheduleChapterUpdate();
 }

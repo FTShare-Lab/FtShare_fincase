@@ -30,6 +30,28 @@ const signalLegendLabels = {
   '累计净申赎（占规模 %）': '累计净申赎'
 };
 
+function chartTheme({ xAxis, yAxis, legend, title }) {
+  const dark = document.documentElement.dataset.theme === 'dark';
+  const ink = dark ? '#c0d4db' : '#506175';
+  const grid = dark ? '#28414b' : colors.grid;
+  const list = value => Array.isArray(value) ? value : value ? [value] : [];
+  return {
+    textStyle: { color: ink },
+    xAxis: list(xAxis).map(axis => ({ axisLabel: { ...axis.axisLabel, color: ink }, axisLine: { lineStyle: { color: dark ? '#49616d' : '#bdc9d6' } } })),
+    yAxis: list(yAxis).map(axis => ({
+      axisLabel: { ...axis.axisLabel, color: ink },
+      nameTextStyle: { ...axis.nameTextStyle, color: ink },
+      splitLine: { ...axis.splitLine, lineStyle: { color: grid } }
+    })),
+    legend: list(legend).map(item => ({ textStyle: { ...item.textStyle, color: ink } })),
+    title: list(title).map(item => ({ textStyle: { ...item.textStyle, color: ink } }))
+  };
+}
+
+window.addEventListener?.('ftshare:theme-change', () => {
+  for (const chart of modules.values()) chart.setOption(chartTheme(chart.getOption()));
+});
+
 function draw(id, options) {
   const node = document.getElementById(id);
   let chart = modules.get(id);
@@ -39,7 +61,8 @@ function draw(id, options) {
     if (typeof ResizeObserver !== 'undefined') new ResizeObserver(() => chart.resize()).observe(node);
   }
   chart.resize();
-  chart.setOption({ textStyle: { color: '#172b3f' }, tooltip: { trigger: 'axis', confine: true }, ...options }, true);
+  chart.setOption({ tooltip: { trigger: 'axis', confine: true }, ...options }, true);
+  if (document.documentElement?.dataset.theme === 'dark') chart.setOption(chartTheme(options));
 }
 
 export function resizeCharts() {

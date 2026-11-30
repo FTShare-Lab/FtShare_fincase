@@ -4,10 +4,24 @@ body[data-ft-navigation="basis"] {
   --basis-rule: #d8e5e1;
   --basis-accent: #147467;
   --basis-surface: #fff;
+  --basis-bg: #eff5f3;
+  --basis-stats: #f7faf9;
+  --basis-highlight: #e5f3ed;
   margin: 0;
-  background: #eff5f3;
+  background: var(--basis-bg);
   color: var(--basis-ink);
   font: 400 15px/1.55 -apple-system, "PingFang SC", "Microsoft YaHei", system-ui, sans-serif;
+}
+:root[data-theme="dark"] body[data-ft-navigation="basis"] {
+  color-scheme: dark;
+  --basis-ink: #dfedf0;
+  --basis-muted: #a9bec7;
+  --basis-rule: #28414b;
+  --basis-accent: #59d8bd;
+  --basis-surface: #10242e;
+  --basis-bg: #09171f;
+  --basis-stats: #142c36;
+  --basis-highlight: #173e3c;
 }
 body[data-ft-navigation="basis"] *, body[data-ft-navigation="basis"] *::before, body[data-ft-navigation="basis"] *::after { box-sizing: border-box; }
 .basis { min-width: 0; padding-block: clamp(16px, 3vw, 32px) 36px; }
@@ -53,7 +67,7 @@ body[data-ft-navigation="basis"] *, body[data-ft-navigation="basis"] *::before, 
   min-width: 0;
   min-height: 42px;
   padding: .42rem .6rem;
-  border: 1px solid #bfcfca;
+  border: 1px solid var(--basis-rule);
   border-radius: 6px;
   background: var(--basis-surface);
   color: var(--basis-ink);
@@ -65,11 +79,11 @@ body[data-ft-navigation="basis"] *, body[data-ft-navigation="basis"] *::before, 
   grid-template-columns: repeat(4, minmax(0, 1fr));
   margin: 0;
   border-block: 1px solid var(--basis-rule);
-  background: #f7faf9;
+  background: var(--basis-stats);
 }
 .basis-stats > div { min-width: 0; padding: .72rem clamp(10px, 2.4vw, 24px); }
 .basis-stats > div + div { border-left: 1px solid var(--basis-rule); }
-#monitor .basis-stats > div:first-child { background: #e5f3ed; color: #0b5e4e; }
+#monitor .basis-stats > div:first-child { background: var(--basis-highlight); color: var(--basis-accent); }
 .basis-stats dt { color: var(--basis-muted); font-size: .81rem; }
 .basis-stats dd { margin: .18rem 0 0; font-size: clamp(1.05rem, 2.15vw, 1.7rem); font-weight: 700; font-variant-numeric: tabular-nums; }
 .basis-chart { padding: clamp(14px, 3vw, 26px); }
@@ -81,7 +95,7 @@ body[data-ft-navigation="basis"] *, body[data-ft-navigation="basis"] *::before, 
   position: absolute;
   inset: 48px 0 42px;
   border-block: 1px solid var(--basis-rule);
-  background: repeating-linear-gradient(to bottom, transparent 0 43px, #e5eeeb 44px, transparent 45px);
+  background: repeating-linear-gradient(to bottom, transparent 0 43px, var(--basis-rule) 44px, transparent 45px);
 }
 .basis-backtest { margin-top: 22px; padding: clamp(14px, 3vw, 26px); }
 .basis-backtest .basis-controls { padding-inline: 0; }

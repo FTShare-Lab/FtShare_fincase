@@ -3,25 +3,33 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="向 FtShare 金融应用案例仓库提交看板案例。">
-  <title>贡献案例 · FtShare 看板库</title>
+  <meta name="description" content="在 GitHub Fork FtShare 官方仓库，提交你自己的金融案例。">
+  <title>开源社区 · FtShare</title>
   <link rel="stylesheet" href="/library/contribute.css">
 </head>
 <body>
-  <main class="page-width contribution-page">
-    <h1>提交你的看板案例</h1>
-    <p>分享想研究的问题、可运行的图表和数据口径。案例审核通过后可收录到看板库，并保留作者署名。</p>
-    <ol>
-      <li><strong>准备案例。</strong>用工作台搭建看板，将配置和说明提交到自己的仓库分支。</li>
-      <li><strong>提交 Pull Request。</strong>将分支提交到 FtShare 官方仓库的 <code>main</code>，说明研究问题、数据来源和验证结果。</li>
-      <li><strong>等待审核。</strong>正式展示前核验 FtShare 实际数据，案例保留作者署名。</li>
-    </ol>
-    <p>提交看板配置和说明。请勿附带原始行情、数据文件、API Key 或账号信息。</p>
-    <div class="button-row">
-      <a class="button button-primary" href="/create">创建看板</a>
-      <a class="button button-outline" href="<!-- REPOSITORY -->/blob/main/CONTRIBUTING.md">查看 GitHub 贡献指南</a>
-      <a class="button button-outline" href="<!-- REPOSITORY -->/pulls">查看 Pull Requests</a>
-    </div>
+  <main class="contribution-page">
+    <header class="contribution-intro">
+      <h1>开源社区</h1>
+      <p>欢迎把你做好的金融案例加入 FtShare。用图表回答一个市场问题，并给读者留下可复现的代码和说明。</p>
+      <div class="button-row">
+        <a class="button button-primary" href="<!-- REPOSITORY -->/fork">Fork 官方仓库</a>
+        <a class="button" href="<!-- REPOSITORY -->/blob/main/CONTRIBUTING.md">贡献指南</a>
+      </div>
+    </header>
+    <section aria-labelledby="contribution-steps">
+      <h2 id="contribution-steps">如何提交案例</h2>
+      <ol class="contribution-steps">
+        <li><h3>Fork 到自己的 GitHub 账号</h3><p>从公开的 FtShare 官方仓库创建副本，在自己的 Fork 里新建分支。无需加入组织或申请原仓库写权限。</p></li>
+        <li><h3>添加并验证你的案例</h3><p>把代码或配置放入 <code>cases/&lt;案例标识&gt;/</code>。附上 README，说明作者、研究问题、数据来源、计算口径和运行方式。提交前在本地验证，并准备截图或测试结果。</p></li>
+        <li><h3>向官方仓库提交合并请求</h3><p>将分支推送到你的 Fork，再向官方仓库的 <code>main</code> 提交 Pull Request。维护者会核对出图、数据及发布条件。通过审核并完成发布的案例会进入「金融案例」，页面保留作者署名。</p></li>
+      </ol>
+    </section>
+    <section class="contribution-data" aria-labelledby="contribution-data">
+      <h2 id="contribution-data">数据要求</h2>
+      <p>正式案例使用可追溯、已验收的 FtShare 数据及其计算结果。模拟数据可用来做本地测试。提交时请保留缺失值和覆盖说明，把原始行情、私有快照和 API Key 留在授权环境。</p>
+      <p><a href="<!-- REPOSITORY -->">查看源码</a><a href="<!-- REPOSITORY -->/pulls">查看合并请求</a></p>
+    </section>
   </main>
 </body>
 </html>
