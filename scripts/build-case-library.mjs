@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { addSiteNavigation, copyNavigationAssets, inlineNavigationCSS } from './lib/site-navigation.mjs';
 
 const origin = 'https://etf.jtxaionline.com';
 const repository = 'https://github.com/FTShare-Lab/FtShare_fincase';
@@ -49,10 +50,10 @@ export async function buildCaseLibrary(output, { previewPath } = {}) {
     content: await readFile(join(root, 'site/previews', entry.id + '.jpg'))
   })));
   const anchors = [...new Set(['top', ...Array.from(etf.matchAll(/href="#([\w-]+)"/g), match => match[1])])];
-  const home = homeTemplate.replaceAll('<!-- REPOSITORY -->', repository)
+  const home = addSiteNavigation(homeTemplate.replaceAll('<!-- REPOSITORY -->', repository)
     .replace('<!-- ETF_ANCHORS -->', anchors.join(' '))
     .replace('<!-- CASE_COUNT -->', `<span class="case-count">${cases.length} 个案例</span>`)
-    .replace('<!-- CASE_CARDS -->', () => cases.map(card).join('\n'));
+    .replace('<!-- CASE_CARDS -->', () => cases.map(card).join('\n')), 'home');
 
   await Promise.all([
     mkdir(join(output, 'library/previews'), { recursive: true }),
@@ -60,14 +61,18 @@ export async function buildCaseLibrary(output, { previewPath } = {}) {
   ]);
   await Promise.all([
     writeFile(join(output, 'index.html'), home),
-    writeFile(join(output, 'contribute/index.html'), contribution.replaceAll('<!-- REPOSITORY -->', repository)),
+    writeFile(join(output, 'contribute/index.html'), addSiteNavigation(contribution.replaceAll('<!-- REPOSITORY -->', repository), 'contribute')),
+    copyNavigationAssets(output),
     writeFile(join(output, 'library/home.css'), css),
     writeFile(join(output, 'library/home.js'), js),
     writeFile(join(output, 'library/catalog.json'), JSON.stringify({ version: 1, repository, origin: 'bundled', cases }, null, 2) + '\n'),
     ...images.map(image => writeFile(join(output, image.route), image.content))
   ]);
   if (previewPath) {
+    const navigationCss = await inlineNavigationCSS();
     let preview = home.replace('<link rel="stylesheet" href="/library/home.css">', () => '<style>' + css + '</style>')
+      .replace('<link rel="stylesheet" href="/library/navigation.css">', () => '<style>' + navigationCss + '</style>')
+      .replace('<script type="module" src="/library/navigation.js"></script>', '')
       .replace('<script type="module" src="/library/home.js"></script>', '')
       .replace(/\s*<a href="\/create">创建看板<\/a>/, '')
       .replaceAll('href="/contribute/"', `href="${guide}"`)

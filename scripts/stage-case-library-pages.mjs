@@ -5,11 +5,12 @@ import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary } from './build-case-library.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
 import { vixDisplay } from './lib/vix-display.mjs';
+import { addSiteNavigation } from './lib/site-navigation.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const vixFiles = [
   'style.css', 'math.js', 'data-status.js',
-  'assets/echarts.min.js', 'assets/ftai-mark.svg', 'assets/ECHARTS-LICENSE.txt',
+  'assets/ftai-mark.svg', 'assets/ECHARTS-LICENSE.txt',
   'data/update-status.json', 'data/health.json'
 ];
 
@@ -44,11 +45,12 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     await mkdir(join(directory, 'basis'));
     const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
     await Promise.all([
-      writeFile(join(directory, 'etf/index.html'), etfHtml.replace('<div class="header-actions">',
-        '<div class="header-actions"><a class="official-link" href="/">案例库</a>')),
+      writeFile(join(directory, 'etf/index.html'), addSiteNavigation(etfHtml, 'etf')),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
-      ...['index.html', 'basis.css', 'app.js', 'sample.mjs'].map(file =>
+      ...['basis.css', 'app.js', 'sample.mjs'].map(file =>
         copyFile(join(root, 'cases/basis/site', file), join(directory, 'basis', file))),
+      readFile(join(root, 'cases/basis/site/index.html'), 'utf8')
+        .then(html => writeFile(join(directory, 'basis/index.html'), addSiteNavigation(html, 'basis'))),
       ...vixFiles.map(async file => {
         const destination = join(directory, 'vix', file);
         await mkdir(dirname(destination), { recursive: true });
@@ -56,9 +58,10 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
       }),
       ...attributionFiles.map(file => copyFile(join(vixDirectory, '..', file), join(directory, file)))
     ]);
-    await writeFile(join(directory, 'vix/index.html'),
-      vixHtml.replace('href="data/view.json"', 'href="' + chartEndpoint + '"').replace('<a class="official" href="/">ETF资金看板</a>',
-        '<a class="official" href="/">案例库</a><a class="official" href="/etf/">ETF资金看板</a>'));
+    const publicVixHtml = vixHtml.replace('href="data/view.json"', 'href="' + chartEndpoint + '"')
+      .replace('src="assets/echarts.min.js"', 'src="/echarts.min.js"')
+      .replace('<a class="official" href="/">ETF资金看板</a>', '');
+    await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(publicVixHtml, 'vix'));
     await writeFile(join(directory, 'vix/app.js'), vixApp.replace(sourceFetch,
       "const res=await fetch('" + chartEndpoint + "',options);")
       .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)'));
@@ -67,7 +70,8 @@ export async function stageCaseLibraryPages(vixDirectory, { buildDirectory = joi
     const cases = await buildCaseLibrary(directory);
     await Promise.all(cases.map(item => requireFile(join(directory, item.entry, 'index.html'))));
     const aliases = cases.filter(item => item.url + '/' !== item.entry);
-    await writeFile(join(directory, '_redirects'), aliases.map(item => `${item.url} ${item.entry} 302`).join('\n') + '\n');
+    await writeFile(join(directory, '_redirects'), aliases.map(item => `${item.url} ${item.entry} 302`).join('\n') +
+      '\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
     await stageWorkbench(directory, vix);
     return { ...etf, cases: cases.map(item => item.url) };
   } catch (error) {

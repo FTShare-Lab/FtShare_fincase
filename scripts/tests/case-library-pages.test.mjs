@@ -17,7 +17,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     series: [{ id: 'csi300', records: [{ date: day, close: 4010, vix: 18, turnover: 1234 }] }],
     etfs: [{ id: 'csi300', symbol: '510300.SH', records: [{ date: day, close: 4.12, netFlow: 2, nav: 9, shares: 1234 }] }] };
   const files = {
-    'index.html': '<a class="official" href="/">ETF资金看板</a><link href="data/view.json"><script type="module" src="/assets/attribution.js"></script>',
+    'index.html': '<html><head><link href="data/view.json"><script type="module" src="/assets/attribution.js"></script></head><body><a class="official" href="/">ETF资金看板</a><nav id="vixNav"></nav></body></html>',
     'app.js': "let res=await fetch('data/view.json',options);\n if(res.status===404)res=await fetch('data/board.json',options);",
     'style.css': '', 'math.js': '', 'data-status.js': '',
     'assets/echarts.min.js': '', 'assets/ftai-mark.svg': '', 'assets/ECHARTS-LICENSE.txt': '',
@@ -39,14 +39,27 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(await read('etf/index.html'), /ETF 资金观测台/);
   assert.match(await read('basis/index.html'), /合成样例/);
   await assert.rejects(read('cases/synthetic-csi300-vix-observation/index.html'), { code: 'ENOENT' });
-  assert.match(await read('vix/index.html'), /href="\/etf\/">ETF资金看板/);
+  assert.match(await read('vix/index.html'), /href="\/etf\/">ETF/);
   assert.match(await read('vix/index.html'), /\/api\/vix\/charts/);
   await assert.rejects(read('vix/data/view.json'), { code: 'ENOENT' });
   await assert.rejects(read('vix/data/board.json'), { code: 'ENOENT' });
   assert.equal(await read('assets/attribution.js'), files['../assets/attribution.js']);
   await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
   assert.match(await read('contribute/index.html'), /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
-  assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n');
+  assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
+  function checkNavigation(html, active) {
+    const nav = html.match(/<nav id="ft-site-links" class="ft-nav-links" aria-label="全站导航">(.+?)<\/nav>/)?.[1];
+    assert.ok(nav);
+    assert.deepEqual([...nav.matchAll(/href="([^"]+)"/g)].map(match => match[1]), ['/', '/etf/', '/vix/', '/basis/', '/create', '/contribute/']);
+    assert.equal(nav.match(/href="([^"]+)" aria-current="page"/)?.[1], active);
+    assert.match(html, /href="\/library\/navigation.css"/);
+    assert.match(html, /data-ft-toggle="site" aria-controls="ft-site-links" aria-expanded="true"/);
+  }
+  for (const [file, active] of [['index.html', '/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
+    ['basis/index.html', '/basis/'], ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
+  for (const file of ['etf/index.html', 'vix/index.html']) {
+    assert.match(await read(file), /data-ft-toggle="charts" aria-controls="ft-chart-links" aria-expanded="true"/);
+  }
 
   let redirect;
   runInNewContext(await read('library/home.js'), {
@@ -96,6 +109,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(await (await request('/create')).text(), /从空白开始/);
   assert.match(await (await request('/workbench')).text(), /保存草稿/);
   const preview = await (await request('/preview')).text();
+  for (const path of ['/create', '/workbench', '/preview']) checkNavigation(await (await request(path)).text(), '/create');
   assert.match(preview, /FTShare-Lab\/FtShare_fincase\/fork/);
   assert.doesNotMatch(preview, /ftshare-dashboard-cases/);
   const workbench = await (await request('/api/catalog')).json();

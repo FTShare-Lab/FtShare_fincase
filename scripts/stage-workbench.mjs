@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { assetFiles } from '../cases/workbench/src/http.js';
+import { addSiteNavigation } from './lib/site-navigation.mjs';
 
 const root = fileURLToPath(new URL('../cases/workbench/', import.meta.url));
 const requireEtf = createRequire(new URL('../cases/etf/package.json', import.meta.url));
@@ -15,7 +16,7 @@ export async function stageWorkbench(directory, vix) {
   await Promise.all(assetFiles.filter(([, , type]) => type !== 'text/html')
     .map(([route, filename]) => copyFile(join(root, 'public', filename), join(directory, route))));
   const assets = await Promise.all(pages.map(async ([route, filename, type]) => [
-    route, { file: await readFile(join(root, 'public', filename), 'utf8'), type }
+    route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench'), type }
   ]));
   const routes = api.concat(pages.map(([route]) => route));
   const worker = join(directory, '_worker.js');

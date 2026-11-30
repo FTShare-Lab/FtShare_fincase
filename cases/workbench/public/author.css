@@ -15,10 +15,7 @@ button, input, textarea { font: inherit; }
 button { cursor: pointer; }
 button:disabled { opacity: .5; cursor: not-allowed; }
 .author-wrap { width: min(1180px, calc(100% - 34px)); margin: 0 auto; }
-.author-top { background: var(--panel); border-bottom: 1px solid var(--line); }
-.author-row, .author-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
-.author-row { min-height: 60px; justify-content: space-between; }
-.author-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--text); font-weight: 750; }
+.author-actions { display: flex; align-items: center; gap: 9px; flex-wrap: wrap; }
 .author-main { padding: clamp(24px, 5vw, 50px) 0 40px; }
 h1 { margin: 0; font-size: clamp(27px, 3.5vw, 42px); letter-spacing: -.035em; font-weight: 670; }
 h2 { margin: 0; font-size: 1.18rem; }
