@@ -14,7 +14,7 @@
   {
     "id": "vix-watch",
     "title": "波动与资金观察台",
-    "navTitle": "波动与资金",
+    "navTitle": "VIX 波动与资金",
     "description": "联看六组指数的波动与 ETF 净申赎。",
     "author": "FtShare",
     "data": "内测数据",
