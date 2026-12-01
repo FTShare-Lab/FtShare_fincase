@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -53,17 +53,44 @@ function basisPreview({ date, series }) {
   }
 }
 
-function casesFrom(text) {
+export function checkCaseRoutes(cases) {
+  const owners = new Map();
+  const reserved = new Set(['/create', '/workbench', '/preview', '/legacy', '/contribute']);
+  for (const { id, entry } of cases) {
+    for (const route of new Set([entry.slice(0, -1), '/cases/' + id])) {
+      if (reserved.has(route) || /^\/(?:api|library|assets)(?:\/|$)/.test(route)) {
+        throw new Error(`案例 ${id} 使用了站点保留路由 ${route}`);
+      }
+      if (owners.has(route)) {
+        throw new Error(`案例路由重复 ${route}（${owners.get(route)}、${id}）`);
+      }
+      owners.set(route, id);
+    }
+  }
+}
+
+export async function readCaseRegistry() {
+  const entries = JSON.parse(await readFile(join(root, 'site/cases.json'), 'utf8'));
   const ids = new Set();
-  return JSON.parse(text).map(entry => {
+  const cases = entries.map(entry => {
     if (!/^[a-z][a-z0-9-]*$/.test(entry.id) || ids.has(entry.id) ||
         !/^\/(?:[a-z0-9-]+\/)+$/.test(entry.entry) ||
-        !/^cases\/(?:[a-z0-9-]+\/)+$/.test(entry.source)) {
-      throw new Error('无效或重复的案例入口 ' + entry.id);
+        !/^cases\/(?:[a-z0-9-]+\/)+$/.test(entry.source) ||
+        typeof entry.navTitle !== 'string' || !entry.navTitle.trim()) {
+      throw new Error('无效或重复的案例登记 ' + entry.id);
     }
     ids.add(entry.id);
     return { ...entry, kind: 'local', preview: '/library/previews/' + entry.id + '.jpg' };
   });
+  checkCaseRoutes(cases);
+  await Promise.all(cases.map(async ({ id, source }) => {
+    try {
+      await readFile(join(root, source, 'README.md'), 'utf8');
+    } catch (error) {
+      throw new Error(`案例 ${id} 缺少源码说明 ${source}README.md`, { cause: error });
+    }
+  }));
+  return cases;
 }
 
 async function writeCommunityCase(output, entry, board, cases) {
@@ -97,14 +124,13 @@ async function writeCommunityCase(output, entry, board, cases) {
 }
 
 export async function buildCaseLibrary(output, {
-  communityDirectory = join(root, 'cases'), divergence, basis, localDemo = false
+  communityDirectory = join(root, 'cases'), divergence, basis, localDemo = false, registry
 } = {}) {
-  const [contribution, manifest, css] = await Promise.all([
+  const [contribution, entries, css] = await Promise.all([
     readFile(join(root, 'site/contribute.html'), 'utf8'),
-    readFile(join(root, 'site/cases.json'), 'utf8'),
+    registry ?? readCaseRegistry(),
     readFile(join(root, 'site/contribute.css'), 'utf8')
   ]);
-  const entries = casesFrom(manifest);
   const previews = new Map([
     ['etf-divergence', () => divergencePreview(divergence)],
     ['basis-monitor', () => basisPreview(basis)]
@@ -113,6 +139,7 @@ export async function buildCaseLibrary(output, {
     (item.id !== 'etf-divergence' || divergence) && (item.id !== 'basis-monitor' || basis))
     .map(item => previews.has(item.id) ? { ...item, preview: '/library/previews/' + item.id + '.svg' } : item);
   const community = localDemo ? await loadCommunityCases(communityDirectory, new Set(entries.map(item => item.id))) : [];
+  checkCaseRoutes([...entries, ...community]);
   const cases = [...builtIn, ...community].map(({ board, ...item }) => ({
     ...item, url: '/cases/' + item.id, source: repository + '/tree/main/' + item.source
   }));
@@ -125,6 +152,7 @@ export async function buildCaseLibrary(output, {
     writeFile(join(output, 'contribute/index.html'), addSiteNavigation(contribution.replaceAll('<!-- REPOSITORY -->', repository), 'contribute', cases)),
     copyNavigationAssets(output),
     writeFile(join(output, 'library/contribute.css'), css),
+    copyFile(join(root, 'site/contribute.js'), join(output, 'library/contribute.js')),
     writeFile(join(output, 'library/catalog.json'), JSON.stringify({ version: 1, repository, origin: 'bundled', cases }, null, 2) + '\n'),
     ...builtIn.map(async item => writeFile(join(output, item.preview), previews.has(item.id)
       ? previews.get(item.id)()

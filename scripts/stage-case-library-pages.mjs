@@ -2,7 +2,7 @@ import { copyFile, lstat, mkdir, mkdtemp, readFile, rm, writeFile } from 'node:f
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
-import { buildCaseLibrary } from './build-case-library.mjs';
+import { buildCaseLibrary, readCaseRegistry } from './build-case-library.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
 import { vixDisplay } from './lib/vix-display.mjs';
 import { loadBasisDisplay, validateBasisDisplay } from './lib/basis-display.mjs';
@@ -24,6 +24,16 @@ async function requireFile(path) {
   if (!file.isFile()) throw new Error('发布文件须为普通文件 ' + path);
 }
 
+export async function checkCasePages(directory, cases) {
+  await Promise.all(cases.map(async ({ id, entry }) => {
+    try {
+      await requireFile(join(directory, entry, 'index.html'));
+    } catch (error) {
+      throw new Error(`案例 ${id} 缺少有效的页面入口 ${entry}`, { cause: error });
+    }
+  }));
+}
+
 async function stageBasis(directory, cases, display) {
   const source = join(root, 'cases/basis/site');
   const path = join(directory, 'basis');
@@ -38,6 +48,7 @@ async function stageBasis(directory, cases, display) {
 export async function stageCaseLibraryPages(vixDirectory, {
   buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, basisSnapshot, basisUpdates = [], allowDemo = false
 } = {}) {
+  const registry = await readCaseRegistry();
   if (!basisSnapshot && basisUpdates.length) throw new Error('基差增量需要一份历史快照');
   if (basisProjection && basisSnapshot) throw new Error('请选择一份基差发布数据源');
   const basis = basisProjection
@@ -74,7 +85,7 @@ export async function stageCaseLibraryPages(vixDirectory, {
     const [etfHtml, entryScript] = await Promise.all([
       readFile(join(directory, 'index.html'), 'utf8'), readFile(join(root, 'site/entry.js'), 'utf8')
     ]);
-    const cases = await buildCaseLibrary(directory, { communityDirectory, divergence, basis, localDemo: etf.mode === 'demo' });
+    const cases = await buildCaseLibrary(directory, { communityDirectory, divergence, basis, registry, localDemo: etf.mode === 'demo' });
     const etfPage = addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow');
     await Promise.all([
       writeFile(join(directory, 'index.html'), etfPage.replace('<meta name="viewport"', () => `<script>${entryScript}</script>\n<meta name="viewport"`)),
@@ -106,10 +117,11 @@ export async function stageCaseLibraryPages(vixDirectory, {
       .replace("const link=links[index];nav.scrollTo({left:link.offsetLeft-nav.offsetLeft-(nav.clientWidth-link.offsetWidth)/2,behavior:'auto'});", ''));
     await writeFile(join(directory, 'robots.txt'), 'User-agent: *\nDisallow: /api/\nDisallow: /vix/data/\n');
 
-    await Promise.all(cases.map(item => requireFile(join(directory, item.entry, 'index.html'))));
-    const aliases = cases.filter(item => item.url + '/' !== item.entry);
-    const redirects = aliases.map(item => `${item.url} ${item.entry} 302`);
-    if (!basis) redirects.push('/cases/basis-monitor /basis/ 302');
+    await checkCasePages(directory, [...registry, ...cases.filter(item => item.kind === 'community')]);
+    const published = new Map(cases.map(item => [item.id, item]));
+    for (const item of registry) if (!published.has(item.id)) published.set(item.id, item);
+    const redirects = [...published.values()].flatMap(({ id, entry }) =>
+      '/cases/' + id + '/' === entry ? [] : [`/cases/${id} ${entry} 302`]);
     redirects.push('/vix/assets/echarts.min.js /echarts.min.js 301');
     await writeFile(join(directory, '_redirects'), redirects.join('\n') + '\n');
     await stageWorkbench(directory, vix, cases, { basis, divergence, localDemo: etf.mode === 'demo' });

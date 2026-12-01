@@ -20,12 +20,6 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
   const side = cases.length > 0;
   const current = isCurrent => isCurrent ? ' aria-current="page"' : '';
   const brand = `<a class="ft-nav-brand" href="/" aria-label="金融应用案例集，FtShare FinCases">${logo}<span class="ft-nav-name"><span class="ft-nav-product">金融应用案例集</span><span class="ft-nav-english" lang="en">FtShare FinCases</span></span></a>`;
-  const shortTitles = {
-    'etf-flow': 'ETF 资金',
-    'vix-watch': '波动与资金',
-    'basis-monitor': '股指期货基差',
-    'etf-divergence': '宽基 ETF 份额背离'
-  };
   const product = section === 'etf' ? 'a-share-etf-board' : section === 'vix' ? 'a-share-vix-board' : 'fincase-' + section;
   const experience = `<a class="ft-nav-experience" data-ftshare-link="header_cta" href="https://ftai.chat/ftshare?utm_source=${product}&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem&amp;utm_content=header_cta" target="_blank" rel="noopener noreferrer"><span class="ft-nav-cta-prefix">即刻</span><span>体验 FtShare</span><span class="ft-nav-external" aria-hidden="true">↗</span></a>`;
   let chartLinks = '';
@@ -65,7 +59,7 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
   </header>`;
   const caseGroup = kind => cases.filter(item => item.kind === kind).map(item => {
     const selected = item.id === activeCaseId;
-    const title = escapeHtml(shortTitles[item.id] ?? item.title);
+    const title = escapeHtml(item.navTitle ?? item.title);
     const chapters = selected && chartLinks ? `<div class="ft-case-chapters">${chartLinks}</div>` : '';
     return `<li class="ft-side-case"><a class="ft-case-link" href="${item.entry}"${current(selected)}>
       <span>${title}</span>${kind === 'community' ? `<small>${escapeHtml(item.author)}</small>` : ''}</a>${chapters}</li>`;
