@@ -48,8 +48,8 @@
           }
         }
       ],
-      "url": "https://etf.jtxaionline.com/#radar",
-      "homepage": "https://etf.jtxaionline.com/"
+      "url": "https://etf.jtxaionline.com/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem#radar",
+      "homepage": "https://etf.jtxaionline.com/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem"
     },
     {
       "id": "ftshare.vix-flow",
@@ -68,8 +68,8 @@
         "zh": "按沪深300、中证1000、上证50、中证500、创业板与科创50分组，把恐慌指数（VIX）与对应 ETF 的价格、净申赎画在一起；支持日期回看，观察波动与资金是否同向。",
         "en": "Groups CSI 300, CSI 1000, SSE 50, CSI 500, ChiNext and STAR 50, plotting each group's VIX against its ETF price and net flows; date replay shows whether volatility and flows move together."
       },
-      "url": "https://etf.jtxaionline.com/vix/",
-      "homepage": "https://etf.jtxaionline.com/"
+      "url": "https://etf.jtxaionline.com/vix/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem",
+      "homepage": "https://etf.jtxaionline.com/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem"
     }
   ]
 }

@@ -1,6 +1,6 @@
 # 板块资金动向
 
-[案例库入口](https://etf.jtxaionline.com/cases/sector-flow/) · [独立看板](https://etf.jtxaionline.com/suf)
+[案例库入口](https://etf.jtxaionline.com/cases/sector-flow/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [独立看板](https://etf.jtxaionline.com/suf?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)
 
 跟踪沪深行业和概念板块的分钟主力净流入，支持近一周交易日回放、成分股查看及 PNG 导出。数据核验面板提供来源、时间和覆盖情况。
 
