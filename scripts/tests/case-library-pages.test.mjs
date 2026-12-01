@@ -116,6 +116,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/fork/);
   assert.match(contribution, /<h1>开源社区<\/h1>/);
+  assert.match(contribution, /请勿附带原始行情/);
   assert.doesNotMatch(contribution, /href="\/create"/);
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
   const caseRoutes = ['/etf/', '/vix/', '/cases/etf-example/'];
