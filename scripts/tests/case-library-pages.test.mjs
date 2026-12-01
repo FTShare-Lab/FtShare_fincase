@@ -166,7 +166,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/fork/);
   assert.match(contribution, /<h1>提交金融案例<\/h1>/);
-  assert.match(contribution, /请勿附带原始行情/);
+  assert.doesNotMatch(contribution, /请勿附带原始行情|正式案例使用可追溯|模拟数据仅用于本地测试/);
   assert.match(contribution, /href="https:\/\/github.com\/FTShare-Lab\/FtShare_fincase\/compare"/);
   assert.match(contribution, /跨 Fork 比较/);
   assert.doesNotMatch(contribution, /工作台|我的草稿|准备提交|复制 PR 模板|href="\/(?:create|workbench|preview)/);
