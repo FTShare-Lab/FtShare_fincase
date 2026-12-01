@@ -1,15 +1,15 @@
 # FtShare FinCases · 金融应用案例集
 
-基于 **FtShare 数据服务** 的开源金融应用案例集。在线浏览交互看板，参考已公开的案例源码，也欢迎通过 Fork 和 Pull Request 贡献案例。
+基于 [**FtShare 数据服务**](https://ftai.chat/ftshare?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) 的开源金融应用案例集。在线浏览交互看板，参考已公开的案例源码，也欢迎通过 Fork 和 Pull Request 贡献案例。
 
-[浏览 FtShare FinCases](https://etf.jtxaionline.com/) · [开源社区](https://etf.jtxaionline.com/contribute/) · [贡献指南](CONTRIBUTING.md)
+[浏览 FtShare FinCases](https://etf.jtxaionline.com/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [开源社区](https://etf.jtxaionline.com/contribute/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [贡献指南](CONTRIBUTING.md)
 
 | 产品 | 用它观察 | 入口 |
 |---|---|---|
-| **A股 ETF 资金观测台** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/etf/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index#radar) · [源码与部署](cases/etf/) |
-| **A股 VIX 波动与资金观察台** | 六类指数的恐慌指数、ETF价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=github&utm_medium=readme&utm_campaign=evergreen&utm_content=case_index) · [产品介绍](cases/vix/)（目前只公开产品入口） |
-| **股指期货基差监测** | 四个股指的年化基差、期现点差与指数走势 | [在线体验](https://etf.jtxaionline.com/basis/) · [源码与说明](cases/basis/) · 内测数据 · FtShare 数据接口即将上线，敬请期待 |
-| **宽基 ETF 份额背离信号** | FtShare 日频净申赎与指数涨跌的背离、信号密度和历史事件检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/) · [数据与计算说明](cases/etf-divergence/) |
+| **A股 ETF 资金观测台** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/etf/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem#radar) · [源码与部署](cases/etf/) |
+| **A股 VIX 波动与资金观察台** | 六类指数的恐慌指数、ETF价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [产品介绍](cases/vix/)（目前只公开产品入口） |
+| **股指期货基差监测** | 四个股指的年化基差、期现点差与指数走势 | [在线体验](https://etf.jtxaionline.com/basis/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [源码与说明](cases/basis/) · 内测数据 · FtShare 数据接口即将上线，敬请期待 |
+| **宽基 ETF 份额背离信号** | FtShare 日频净申赎与指数涨跌的背离、信号密度和历史事件检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算说明](cases/etf-divergence/) |
 
 ## 运行 ETF 看板
 
@@ -22,7 +22,7 @@ npm ci
 npm run dev
 ```
 
-打开 [http://127.0.0.1:8080](http://127.0.0.1:8080)。[获取 FtShare API Key](https://ftai.chat/me/profile)，按 [部署指南](cases/etf/docs/deployment.md) 接入行情和自动更新。
+打开 [http://127.0.0.1:8080](http://127.0.0.1:8080)。[获取 FtShare API Key](https://ftai.chat/me/profile?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)，按 [部署指南](cases/etf/docs/deployment.md) 接入行情和自动更新。
 
 ETF 看板打开即显示完整图框，数据在图内加载；支持历史对照、日期筛选、手机浏览和深浅主题。[查看功能与数据图](cases/etf/README.md)
 
@@ -82,4 +82,4 @@ PR 是合并建议，提交后不会直接修改主分支或正式网站。修�
 
 FtShare 为 AI Agent、量化研究和金融应用提供数据服务，支持 [Python SDK](https://github.com/FTShare-Lab/FTShare-python-sdk)、[MCP](https://github.com/FTShare-Lab/FTShare-MCP) 和 [Skill](https://github.com/FTShare-Lab/FTShare-skill)。
 
-[了解 FtShare](https://ftai.chat/ftshare) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [MIT](LICENSE) · [第三方许可](cases/etf/THIRD_PARTY_NOTICES.md)
+[了解 FtShare](https://ftai.chat/ftshare?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [贡献指南](CONTRIBUTING.md) · [安全反馈](SECURITY.md) · [MIT](LICENSE) · [第三方许可](cases/etf/THIRD_PARTY_NOTICES.md)

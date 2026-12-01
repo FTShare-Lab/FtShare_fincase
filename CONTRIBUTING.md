@@ -2,7 +2,7 @@
 
 欢迎通过 Issue 和 Pull Request（PR，合并请求）改进 FtShare 金融应用案例。文档修正、问题复现、图表与交互优化、计算测试和新案例都可以参与。
 
-官网直接打开 ETF 资金观测台。维护者审核并合并 PR，案例通过数据与展示验收后安排上线，并保留作者署名。[开源社区](https://etf.jtxaionline.com/contribute/)
+官网直接打开 ETF 资金观测台。维护者审核并合并 PR，案例通过数据与展示验收后安排上线，并保留作者署名。[开源社区](https://etf.jtxaionline.com/contribute/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)
 
 **外部用户无需加入 FTShare-Lab 组织，也无需原仓库写权限。** 将仓库 Fork 到自己的账号，在自己的分支提交修改，再向原仓库的 `main` 发起 PR 即可。维护者审核后决定是否合并；提交 PR 不会直接改动主分支或正式网站。[GitHub 官方贡献流程](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
 
