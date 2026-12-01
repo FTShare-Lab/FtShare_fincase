@@ -60,6 +60,21 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           export default {
             async fetch(request, env, context) {
               const path = new URL(request.url).pathname;
+              // On the formal domain the existing SUF Worker owns these routes.
+              // Other deployments read the same public observations through a same-origin route.
+              if (path.startsWith('/suf/api/')) {
+                if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
+                const valid = path === '/suf/api/week' || /^\\/suf\\/api\\/day\\/[0-9]{8}$/.test(path);
+                if (!valid) return new Response(null, { status: 404 });
+                if (new URL(request.url).hostname === 'etf.jtxaionline.com') return new Response(null, { status: 503 });
+                try {
+                  const upstream = await fetch('https://etf.jtxaionline.com' + path, { method: request.method, redirect: 'manual' });
+                  if (!upstream.headers.get('content-type')?.includes('application/json')) return new Response(null, { status: 502 });
+                  return upstream;
+                } catch {
+                  return new Response(null, { status: 503 });
+                }
+              }
               if (retiredPages.has(path)) return Response.redirect(new URL('/contribute/', request.url), 302);
               const limited = limitPresentation(request, path);
               if (limited) return limited;
@@ -105,7 +120,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     const pagesRoutes = join(directory, '_routes.json');
     const config = JSON.parse(await readFile(pagesRoutes, 'utf8'));
     config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
-    config.include.push('/vix/data/board.json', '/vix/data/view.json');
+    config.include.push('/suf/api/week', '/suf/api/day/*', '/vix/data/board.json', '/vix/data/view.json');
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {
     await rm(scratch, { recursive: true, force: true });

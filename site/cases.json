@@ -46,5 +46,17 @@
     "entry": "/cases/etf-divergence/",
     "source": "cases/etf-divergence/",
     "tags": ["ETF", "量化研究"]
+  },
+  {
+    "id": "sector-flow",
+    "title": "板块资金动向",
+    "navTitle": "板块资金动向",
+    "description": "回看沪深板块分钟资金走势、净流入排行与核心成分股。",
+    "author": "FtShare",
+    "data": "FtShare 板块分钟资金流",
+    "dataKind": "market",
+    "entry": "/cases/sector-flow/",
+    "source": "cases/sector-flow/",
+    "tags": ["板块", "资金流向"]
   }
 ]
