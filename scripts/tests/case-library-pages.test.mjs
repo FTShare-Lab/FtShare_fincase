@@ -1,3 +1,4 @@
+import { checkReferral } from '../lib/check-referral.mjs';
 import assert from 'node:assert/strict';
 import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -182,6 +183,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const caseRoutes = ['/etf/', '/vix/', '/cases/sector-flow/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
+    for (const href of linkPaths(html)) checkReferral(href, active);
     const header = html.match(/<header class="ft-nav">([\s\S]+?)<\/header>/)?.[1];
     assert.ok(header);
     assert.equal(linkPaths(header)[0], '/');

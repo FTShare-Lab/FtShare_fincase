@@ -1,3 +1,4 @@
+import {checkReferral} from './lib/check-referral.mjs';
 import {execFileSync} from 'node:child_process';
 import {readFile,stat} from 'node:fs/promises';
 import {resolve,dirname,relative} from 'node:path';
@@ -15,13 +16,20 @@ for(const file of files){
  if(/cases\/(?:etf-dashboard|vix-dashboard)\b/.test(text))throw Error('Old case path: '+file);
  if(/github\.com\/FTShare-Lab\/FtShare_fincase\/(?:tree|blob)\/main\/(?:src|docs|config|tests|data|Dockerfile|package\.json|wrangler\.jsonc)(?:[\/#)]|$)/.test(text))throw Error('Old GitHub root path: '+file);
  for(const match of prose.matchAll(/!?\[[^\]]*\]\(([^\s)]+)(?:\s+"[^"]*")?\)/g)){
-  const target=match[1].replace(/^<|>$/g,'');if(/^(?:[a-z]+:|\/\/)/i.test(target))continue;
+  const target=match[1].replace(/^<|>$/g,'');
+  checkReferral(target,file);
+  if(/^(?:[a-z]+:|\/\/)/i.test(target))continue;
   const [path,fragment]=decodeURIComponent(target).split('#');const dest=path?resolve(dirname(resolve(root,file)),path):resolve(root,file);
   if(!dest.startsWith(root+'/')&&dest!==root)throw Error('Link leaves repository: '+file+' -> '+target);
   let info;try{info=await stat(dest);}catch{throw Error('Broken link: '+file+' -> '+target);}
   if(fragment&&info.isFile()&&dest.endsWith('.md')&&!anchors(await readFile(dest,'utf8')).has(fragment))throw Error('Broken heading link: '+file+' -> '+target);
   links++;
  }
+}
+const gallery = JSON.parse(await readFile('dsh-ft-gallery.json','utf8'));
+for (const entry of gallery.entries) {
+  checkReferral(entry.url, entry.id);
+  checkReferral(entry.homepage, entry.id);
 }
 for(const file of ['.github/workflows/ci.yml','cases/etf/docs/examples/cloud-test-update.yml']){
  const text=await readFile(file,'utf8');

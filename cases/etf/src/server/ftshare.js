@@ -35,7 +35,9 @@ export function createFTShare(key, fetcher = fetch, { timeoutMs = 25000, onLimit
     if (!response.ok || !value || value.error) {
       const expired = method === 'tools/call' && (response.status === 404 || /session.*(expired|invalid|not found)|invalid.*session/i.test(value?.error?.message || raw));
       if (response.status === 429) { const e = limitedError(value?.error, response.headers.get('retry-after')); onLimit(e); throw e; }
-      throw new FTShareError('FtShare请求失败', expired ? 'session_expired' : 'upstream_error');
+      const denied = response.status === 401 || response.status === 403;
+      const code = expired ? 'session_expired' : denied ? 'access_denied' : 'upstream_error';
+      throw new FTShareError('FtShare请求失败', code, { upstreamStatus: response.status, method });
     }
     return value.result;
   }

@@ -33,7 +33,7 @@ export function contributionFiles(output, fields) {
   const path = 'cases/' + slug + '/';
   const files = {
     [path + 'README.md']: '# ' + title + '\n\n' + description + '\n\n作者 · ' + author +
-      '\n\n在 [FtShare 工作台](https://etf.jtxaionline.com/workbench) 导入 view.json 预览。图表使用工作台内置的模拟样例。\n',
+      '\n\n在 [FtShare 工作台](https://etf.jtxaionline.com/workbench?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) 导入 view.json 预览。图表使用工作台内置的模拟样例。\n',
     [path + 'view.json']: JSON.stringify(config) + '\n',
     [path + 'case.json']: JSON.stringify({ author, description }, null, 2) + '\n'
   };
