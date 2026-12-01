@@ -111,6 +111,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   }
   const home = await read('index.html');
   assert.match(home, /<h1>ETF 资金观测台/);
+  assert.ok(home.indexOf('id="radar"') >= 0 && home.indexOf('id="radar"') < home.indexOf('id="part1"'));
   assert.equal(home.replace(/<script>if \(new URLSearchParams[\s\S]+?<\/script>\n/, ''), await read('etf/index.html'));
   const community = await read('cases/etf-example/index.html');
   assert.match(community, /作者 <strong>案例作者<\/strong>/);
@@ -214,7 +215,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.doesNotMatch(sidebar, /<details|当前案例目录/);
     if (file.startsWith('etf/')) {
       const chapters = sidebar.match(/<div class="ft-etf-chapters"[^>]*>([\s\S]*?)<\/div>/)?.[1];
-      assert.deepEqual(linkPaths(chapters), ['#part1', '#part2', '#part3', '#radar']);
+      assert.deepEqual(linkPaths(chapters), ['#radar', '#part1', '#part2', '#part3']);
       for (const chapter of ['ETF 异动雷达', '盘中分钟观测', 'ETF 放量信号', '日度资金全景']) assert.ok(chapters.includes(chapter));
       assert.doesNotMatch(sidebar, /href="#chartBroad"/);
       assert.match(chartPage, /<nav class="ft-etf-chart-links"[^>]*>[\s\S]*?href="#chartBroad"/);
