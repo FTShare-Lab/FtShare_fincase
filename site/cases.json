@@ -2,7 +2,7 @@
   {
     "id": "etf-flow",
     "title": "ETF 资金观测台",
-    "navTitle": "ETF 资金",
+    "navTitle": "ETF 成交与申赎",
     "description": "观察成交异动、日度净申赎与区间累计。",
     "author": "FtShare",
     "data": "盘中行情与日度资金",
@@ -17,7 +17,7 @@
     "navTitle": "VIX 波动与资金",
     "description": "联看六组指数的波动与 ETF 净申赎。",
     "author": "FtShare",
-    "data": "内测数据",
+    "data": "VIX 为内测数据 · FtShare 数据接口即将上线，敬请期待",
     "dataKind": "test",
     "entry": "/vix/",
     "source": "cases/vix/",

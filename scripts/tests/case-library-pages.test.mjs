@@ -42,7 +42,7 @@ test('live Pages redirects the former authoring pages and still serves the Agent
 });
 
 test('the case registry rejects duplicate entries, legacy aliases, and reserved routes', async () => {
-  assert.equal((await readCaseRegistry()).find(item => item.id === 'etf-flow').navTitle, 'ETF 资金');
+  assert.equal((await readCaseRegistry()).find(item => item.id === 'etf-flow').navTitle, 'ETF 成交与申赎');
   const etf = { id: 'etf-flow', entry: '/etf/' };
   assert.throws(() => checkCaseRoutes([etf, { id: 'other', entry: '/etf/' }]), /案例路由重复 \/etf/);
   assert.throws(() => checkCaseRoutes([etf, { id: 'other', entry: '/cases/etf-flow/' }]), /案例路由重复 \/cases\/etf-flow/);
@@ -104,6 +104,9 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const { directory } = await stageCaseLibraryPages(vixDirectory, { buildDirectory: fixture, communityDirectory, allowDemo: true });
   const read = path => readFile(join(directory, path), 'utf8');
   assert.equal(await read('library/ftai-mark.svg'), await read('assets/ftai-mark.svg'));
+  for (const mark of ['ftshare-wordmark.svg', 'ftshare-wordmark-dark.svg']) {
+    assert.equal(await read('library/' + mark), await readFile(new URL('../../site/' + mark, import.meta.url), 'utf8'));
+  }
   const home = await read('index.html');
   assert.match(home, /<h1>ETF 资金观测台/);
   assert.equal(home.replace(/<script>if \(new URLSearchParams[\s\S]+?<\/script>\n/, ''), await read('etf/index.html'));
@@ -179,19 +182,21 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.ok(header);
     assert.equal(linkPaths(header)[0], '/');
     assert.match(header, /href="https:\/\/ftai\.chat\/ftshare\?[^"]+utm_content=header_cta[^"]*"[^>]*><span class="ft-nav-cta-prefix">即刻<\/span><span>体验 FtShare<\/span>/);
-    assert.doesNotMatch(header, /开源社区|aria-controls="ft-side"/);
-    assert.match(header, /class="ft-nav-product">金融应用案例集<\/span>/);
-    assert.match(header, /aria-label="金融应用案例集，FtShare FinCases"/);
-    assert.match(header, /class="ft-nav-english" lang="en">FtShare FinCases<\/span>/);
-    assert.match(header, /class="ft-nav-brand"[^>]+><img src="\/library\/ftai-mark.svg"/);
+    assert.doesNotMatch(header, /aria-controls="ft-side"/);
+    assert.match(header, /class="ft-nav-slogan">有智能的金融数据<\/span>/);
+    assert.match(header, /aria-label="FtShare 首页 · 有智能的金融数据"/);
+    assert.match(header, /class="ft-brand-light" src="\/library\/ftshare-wordmark.svg"/);
+    assert.match(header, /class="ft-brand-dark" src="\/library\/ftshare-wordmark-dark.svg"/);
+    assert.match(header, /class="ft-nav-actions">[\s\S]*?<a class="ft-nav-community" href="\/contribute\/"(?: aria-current="page")?>开源社区<\/a><a class="ft-nav-experience"[^>]*>[\s\S]*?<\/a><\/div>/);
+    assert.equal(header.includes('aria-current="page"'), active === '/contribute/');
     assert.equal((html.match(/data-ft-theme-toggle/g) ?? []).length, 1);
     assert.doesNotMatch(html, /data-theme-choice=|id="theme"/);
     const sidebar = html.match(/<aside class="ft-side"[\s\S]+?<\/aside>/)?.[0];
     assert.ok(sidebar);
     assert.match(sidebar, /<h2 class="ft-side-title">金融案例<\/h2>/);
     assert.deepEqual([...sidebar.matchAll(/class="ft-case-link" href="([^"]+)"/g)].map(match => match[1]), caseRoutes);
-    assert.equal(sidebar.match(/href="([^"]+)" aria-current="page"/)?.[1], [...caseRoutes, '/contribute/'].includes(active) ? active : undefined);
-    assert.match(sidebar, /<\/ul>\s*<a class="ft-side-community" href="\/contribute\/"(?: aria-current="page")?>开源社区/);
+    assert.equal(sidebar.match(/href="([^"]+)" aria-current="page"/)?.[1], caseRoutes.includes(active) ? active : undefined);
+    assert.doesNotMatch(sidebar, /开源社区|href="\/contribute\/"/);
     assert.match(html, /href="\/library\/navigation.css"/);
     assert.equal((html.match(/体验 FtShare/g) ?? []).length, 1);
     assert.doesNotMatch(html, /class="ft-footer"/);
@@ -292,4 +297,18 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.throws(() => contributionFiles(board,
     { slug: 'basis-monitor', author: 'FtShare', description: '保留的案例地址' }), /新的英文案例标识/);
   assert.equal((await request('/api/load', { method: 'POST' })).status, 405);
+});
+
+test('sector and divergence chart reads share the burst guard and never initiate collection', async () => {
+  const { limitPresentation } = await import('../lib/presentation-access.mjs');
+  const { sectorDisplay } = await import('../lib/sector-display.mjs');
+  const path = '/api/sector-flow/week';
+  const req = new Request('https://example.org' + path, { headers: { 'cf-connecting-ip': '192.0.2.10' } });
+  Object.defineProperty(req, 'cf', { value: {} });
+  for (let i = 0; i < 12; i++) assert.equal(limitPresentation(req, path, 1000), null);
+  assert.equal(limitPresentation(req, '/api/divergence/charts', 1001).status, 429);
+  assert.equal(limitPresentation(req, path, 11001), null);
+  assert.equal((await sectorDisplay(req, undefined)).status, 503);
+  const write = new Request(req.url, {method:'POST'});
+  assert.equal((await sectorDisplay(write, undefined)).status, 405);
 });

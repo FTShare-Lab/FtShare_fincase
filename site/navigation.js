@@ -14,7 +14,7 @@ function prefetch(link) {
 }
 
 const internalLink = target => target instanceof Element
-  ? target.closest('.ft-case-link, .ft-side-community')
+  ? target.closest('.ft-case-link, .ft-nav-community')
   : null;
 document.addEventListener('pointerover', event => {
   const link = internalLink(event.target);

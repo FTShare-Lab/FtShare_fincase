@@ -91,12 +91,24 @@ test('all three case pages render and respond to their main controls', async () 
     if (!elements.has(id)) elements.set(id, element());
     return elements.get(id);
   };
-  const sections = ['s-rep', 's-flow', 's-test'].map(id => ({ ...get(id), id, dataset: { title: id } }));
+  const tabIds = ['s-rep', 's-flow', 's-test'];
+  let scrolledTo;
+  const sections = tabIds.map(id => Object.assign(get(id), {
+    id, dataset: { title: id }, scrollIntoView() { scrolledTo = id; }
+  }));
+  const chapters = tabIds.map(id => ({
+    hash: '#' + id,
+    addEventListener(name, callback) { this[name] = callback; },
+    setAttribute(name, value) { this[name] = value; },
+    removeAttribute(name) { delete this[name]; }
+  }));
+  const location = { hash: '' };
+  const historyEvents = {};
   const charts = new Map();
   const environment = {
     document: {
       getElementById: get,
-      querySelectorAll: () => sections,
+      querySelectorAll: selector => selector === 'main > section' ? sections : chapters,
       createElement() {
         const node = element();
         Object.defineProperty(node, 'id', { set: id => elements.set(id, node) });
@@ -105,10 +117,11 @@ test('all three case pages render and respond to their main controls', async () 
     },
     localStorage: { getItem: () => null, setItem() {} },
     fetch: async url => {
-      assert.equal(url, 'market.json');
+      assert.equal(url, '/api/divergence/charts');
       return { ok: true, json: async () => market };
     },
-    window: { echarts: { init: node => ({
+    window: { location, history: { pushState(_state, _unused, hash) { location.hash = hash; } },
+      addEventListener(name, callback) { historyEvents[name] = callback; }, echarts: { init: node => ({
       setOption: option => charts.set([...elements].find(([, element]) => element === node)[0], option),
       resize() {}, getDom: () => node
     }) } }
@@ -121,6 +134,7 @@ test('all three case pages render and respond to their main controls', async () 
     await import('./site/app.mjs');
     assert.match(get('market-status').textContent, /FtShare 历史存档/);
     assert.ok(charts.has('rep-chart'));
+    assert.equal(chapters[0]['aria-current'], 'location');
     assert.match(get('rep-table').innerHTML, /簇首日/);
     assert.equal(get('ctrl').children.length, 6);
     assert.equal(get('advanced-ctrl').children.length, 5);
@@ -133,7 +147,11 @@ test('all three case pages render and respond to their main controls', async () 
     assert.match(get('rep-banner').innerHTML, /滚动5D/);
 
     get('flow-agg').value = '1';
-    get('nav').children[1].onclick();
+    chapters[1].click({ button: 0, preventDefault() {} });
+    assert.equal(location.hash, '#s-flow');
+    assert.equal(scrolledTo, 's-flow');
+    assert.equal(chapters[1]['aria-current'], 'location');
+    assert.equal(chapters[0]['aria-current'], undefined);
     const daily = charts.get('flow-chart').xAxis.data.length;
     get('flow-agg').value = '5';
     get('flow-agg').onchange();
@@ -144,8 +162,13 @@ test('all three case pages render and respond to their main controls', async () 
     get('ctl-h').value = '20';
     get('split-mode').value = 'expanding';
     get('nav').children[2].onclick();
+    assert.equal(location.hash, '#s-test');
+    assert.equal(chapters[2]['aria-current'], 'location');
     for (const id of ['ctl-buy', 'ctl-sell', 'split-chart', 'path-chart']) assert.ok(charts.has(id), id);
     assert.match(get('t-rep').innerHTML, /扩展窗口/);
+    location.hash = '#s-flow';
+    historyEvents.hashchange();
+    assert.equal(chapters[1]['aria-current'], 'location');
   } finally {
     for (const [key, descriptor] of Object.entries(previous)) {
       if (descriptor) Object.defineProperty(globalThis, key, descriptor);

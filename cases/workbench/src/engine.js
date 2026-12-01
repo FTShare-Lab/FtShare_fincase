@@ -51,7 +51,7 @@ function defaultConfig(template, snapshot) {
 }
 
 export async function createEngine(authorized = {}, { includeSamples = true } = {}) {
-  const samples = includeSamples ? sampleInputs() : null;
+  const samples = (typeof __FTSHARE_LIVE_ONLY__ === 'undefined' || !__FTSHARE_LIVE_ONLY__) && includeSamples ? sampleInputs() : null;
   const snapshots = Object.fromEntries(await Promise.all(Object.keys(datasets).map(async id => {
     const list = new Map();
     if (samples) {

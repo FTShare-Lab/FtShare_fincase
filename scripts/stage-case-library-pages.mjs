@@ -108,7 +108,6 @@ export async function stageCaseLibraryPages(vixDirectory, {
       stageSectorFlow(directory, cases, process.env.FTSHARE_SECTOR_FRONTEND),
       ...(divergence ? ['app.mjs', 'signal.mjs', 'study.mjs', 'charts.mjs', 'style.css'] : []).map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
-      ...(divergence ? [writeFile(join(divergenceOutput, 'market.json'), JSON.stringify(divergence) + '\n')] : []),
       readFile(join(divergenceSource, divergence ? 'index.html' : 'unavailable.html'), 'utf8')
         .then(html => writeFile(join(divergenceOutput, 'index.html'), addSiteNavigation(html, 'etf-divergence', cases, divergence ? 'etf-divergence' : undefined))),
       ...vixFiles.map(async file => {
