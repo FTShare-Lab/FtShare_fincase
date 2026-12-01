@@ -7,8 +7,28 @@ import { runInNewContext } from 'node:vm';
 import test from 'node:test';
 import { contributionFiles } from '../../cases/workbench/public/case-export.js';
 import { createEngine } from '../../cases/workbench/src/engine.js';
-import { stageCaseLibraryPages } from '../stage-case-library-pages.mjs';
+import { stageCaseLibraryPages, checkCasePages } from '../stage-case-library-pages.mjs';
 import { loadCommunityCases } from '../lib/community-cases.mjs';
+import { checkCaseRoutes, readCaseRegistry } from '../build-case-library.mjs';
+
+test('the case registry rejects duplicate entries, legacy aliases, and reserved routes', async () => {
+  assert.equal((await readCaseRegistry()).find(item => item.id === 'etf-flow').navTitle, 'ETF 资金');
+  const etf = { id: 'etf-flow', entry: '/etf/' };
+  assert.throws(() => checkCaseRoutes([etf, { id: 'other', entry: '/etf/' }]), /案例路由重复 \/etf/);
+  assert.throws(() => checkCaseRoutes([etf, { id: 'other', entry: '/cases/etf-flow/' }]), /案例路由重复 \/cases\/etf-flow/);
+  assert.throws(() => checkCaseRoutes([{ id: 'other', entry: '/contribute/' }]), /站点保留路由/);
+  assert.doesNotThrow(() => checkCaseRoutes([{ id: 'other', entry: '/cases/other/' }]));
+});
+
+test('the Pages entry check rejects a case without a built index', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'ftshare-case-entry-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  const cases = [{ id: 'other', entry: '/cases/other/' }];
+  await mkdir(join(directory, 'cases/other'), { recursive: true });
+  await assert.rejects(checkCasePages(directory, cases), /案例 other 缺少有效的页面入口 \/cases\/other\//);
+  await writeFile(join(directory, 'cases/other/index.html'), '<!doctype html><title>Case</title>');
+  await checkCasePages(directory, cases);
+});
 
 test('the official Pages package keeps case pages, the library catalog and the workbench', async t => {
   const fixture = await mkdtemp(join(tmpdir(), 'ftshare-case-library-'));

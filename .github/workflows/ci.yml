@@ -37,4 +37,5 @@ jobs:
       - run: node scripts/build-case-library.mjs
       - run: npm --prefix cases/etf ci
       - run: npm --prefix cases/etf run build
-      - run: node --test scripts/tests/case-library-pages.test.mjs cases/basis/sample.test.mjs cases/etf-divergence/signal.test.mjs
+      - name: Check case routes, Pages entries, and chart behavior
+        run: node --test scripts/tests/case-library-pages.test.mjs cases/basis/sample.test.mjs cases/etf-divergence/signal.test.mjs
