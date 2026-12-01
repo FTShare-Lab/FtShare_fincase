@@ -171,6 +171,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   const contribution = await read('contribute/index.html');
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/fork/);
+  assert.ok(contribution.includes('href="https://ftai.chat/ftshare?utm_source=ftshare_fincase&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem&amp;utm_content=intro_title"'));
   assert.match(contribution, /<h1>提交金融案例<\/h1>/);
   assert.doesNotMatch(contribution, /请勿附带原始行情|正式案例使用可追溯|模拟数据仅用于本地测试/);
   assert.match(contribution, /href="https:\/\/github.com\/FTShare-Lab\/FtShare_fincase\/compare"/);
@@ -184,7 +185,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     const header = html.match(/<header class="ft-nav">([\s\S]+?)<\/header>/)?.[1];
     assert.ok(header);
     assert.equal(linkPaths(header)[0], '/');
-    assert.match(header, /href="https:\/\/ftai\.chat\/ftshare\?[^"]+utm_content=header_cta[^"]*"[^>]*><span class="ft-nav-cta-prefix">即刻<\/span><span>体验 FtShare<\/span>/);
+    assert.match(header, /href="https:\/\/ftai\.chat\/ftshare\?utm_source=ftshare_fincase&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem&amp;utm_content=header_cta[^"]*"[^>]*><span class="ft-nav-cta-prefix">即刻<\/span><span>体验 FtShare<\/span>/);
     assert.doesNotMatch(header, /aria-controls="ft-side"/);
     assert.match(header, /class="ft-nav-slogan">有智能的金融数据<\/span>/);
     assert.match(header, /aria-label="FtShare 首页 · 有智能的金融数据"/);
