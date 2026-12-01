@@ -35,7 +35,7 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
       .replace(/<nav class="section-nav"[\s\S]*?<\/nav>/, '');
   }
   if (section === 'etf') {
-    const chapters = [{ id: 'radar', title: 'ETF 异动雷达', radar: true }];
+    const chapters = [];
     const groups = /<div class="directory-group"><a class="directory-section" href="#(part[123])">[^<]+<\/a>([\s\S]*?)<\/div>/g;
     for (const [, id, links] of chartLinks.matchAll(groups)) {
       const content = `<div class="section-content" id="${id}Content">`;
@@ -44,6 +44,7 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
       chapters.push({ id, title });
       html = html.replace(content, content + `<nav class="ft-etf-chart-links" aria-label="${escapeHtml(title)}图表">${links}</nav>`);
     }
+    chapters.push({ id: 'radar', title: 'ETF 异动雷达', radar: true });
     if (chapters.length !== 4) throw new Error('Expected three directory groups and the ETF radar');
     chartLinks = `<div class="ft-etf-chapters" aria-label="本页章节">${chapters.map(({ id, title, radar }) =>
       `<a href="#${id}"${radar ? ' data-radar-link hidden' : ''}>${title}</a>`).join('')}</div>`;
