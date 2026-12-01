@@ -45,6 +45,18 @@ async function stageBasis(directory, cases, display) {
   ]);
 }
 
+async function stageSectorFlow(directory, cases, frontend) {
+  const output = join(directory, 'cases/sector-flow');
+  await mkdir(output, { recursive: true });
+  const html = frontend ? await readFile(join(frontend, 'index.html'), 'utf8') :
+    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>板块资金动向 · FtShare</title></head><body><main><h1>板块资金动向</h1><a href="https://etf.jtxaionline.com/suf">打开板块资金动向看板 ↗</a></main></body></html>';
+  if (frontend) {
+    await Promise.all(['chart.js', 'interface.js', 'live.js'].map(name =>
+      copyFile(join(frontend, name), join(output, name))));
+  }
+  await writeFile(join(output, 'index.html'), addSiteNavigation(html, 'sector-flow', cases, 'sector-flow'));
+}
+
 export async function stageCaseLibraryPages(vixDirectory, {
   buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, basisSnapshot, basisUpdates = [], allowDemo = false
 } = {}) {
@@ -93,6 +105,7 @@ export async function stageCaseLibraryPages(vixDirectory, {
       writeFile(join(directory, 'etf/index.html'), etfPage),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       stageBasis(directory, cases, basis),
+      stageSectorFlow(directory, cases, process.env.FTSHARE_SECTOR_FRONTEND),
       ...(divergence ? ['app.mjs', 'signal.mjs', 'study.mjs', 'charts.mjs', 'style.css'] : []).map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
       ...(divergence ? [writeFile(join(divergenceOutput, 'market.json'), JSON.stringify(divergence) + '\n')] : []),
