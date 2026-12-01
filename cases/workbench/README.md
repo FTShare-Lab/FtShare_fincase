@@ -1,10 +1,10 @@
 # FtShare 可视化工作台
 
-从 FtShare 可视化工作台的独立项目迁入案例库。公开实例使用程序生成的样例数据，支持创建看板、保存浏览器草稿、配置导入导出、分享、预览和准备贡献案例包。
+本目录提供 Agent API 和本地演示。开发时运行本地示例可以验证图表配置。本网站的案例贡献通过 GitHub Fork 和 PR 进行。
 
-- `/create` 提供空白看板和样例。
-- `/workbench` 可编辑图表，并读取版本 1 和版本 2 的分享配置。
-- `/preview` 显示只读结果，可准备使用模拟数据的案例包。
-- `/api` 提供工作台的 Agent API 目录。
+- 本地示例的 `/create` 提供空白图表和样例。
+- 本地示例的 `/workbench` 支持编辑和读取版本 1、版本 2 的配置。
+- 本地示例的 `/preview` 显示只读结果。
+- `/api` 提供 Agent API 目录。
 
 案例包提交到 [FtShare_fincase](https://github.com/FTShare-Lab/FtShare_fincase)。新增案例的上架由仓库维护者审核。
