@@ -190,7 +190,14 @@ function renderBroad(){
 function setBroadRange(){broadResetZoom=true;broadSelection={start:$('broadStart').value,end:$('broadEnd').value};renderBroad();}
 function renderMinute(){
  if(!live)return;
- let o=base('20只ETF分钟成交额与上证综指',live.slots,'亿元/分钟');o.series=[bars('分钟成交额合计',live.bars)];o=addIndex(o,live.closes);o.yAxis[0].name='亿元/分钟';if(live.pre_close)o.series[1].markLine={silent:true,symbol:['none','none'],data:[{yAxis:live.pre_close}],label:{formatter:'昨收 '+fmt(live.pre_close)},lineStyle:{type:'dashed',color:'#999'}};draw('chart',o);
+ let o=base('20只ETF分钟成交额与上证综指',live.slots,'亿元/分钟');
+ o.grid.top=83;
+ o.legend.top=31;
+ o.series=[bars('分钟成交额合计',live.bars)];
+ o=addIndex(o,live.closes);
+ o.yAxis[0].name='亿元/分钟';
+ if(live.pre_close)o.series[1].markLine={silent:true,symbol:['none','none'],data:[{yAxis:live.pre_close}],label:{position:'insideEndTop',formatter:'昨收 '+fmt(live.pre_close)},lineStyle:{type:'dashed',color:'#999'}};
+ draw('chart',o);
  const total=live.table.every(r=>finite(r.amount))?live.table.reduce((s,r)=>s+r.amount,0):null,max=Math.max(1,...live.table.map(r=>r.amount||0)),absMax=Math.max(0,...live.table.filter(r=>finite(r.pct)).map(r=>Math.abs(r.pct)));
  $('etfTable').innerHTML=[...live.table].sort((a,b)=>(b.amount||0)-(a.amount||0)).map(r=>{
   const pctStyle=finite(r.pct)&&absMax?'background:rgba('+(r.pct>0?'217,54,48':r.pct<0?'10,160,110':'120,130,145')+','+(.10+.58*Math.min(1,Math.abs(r.pct)/absMax)).toFixed(3)+');':'';
@@ -224,10 +231,6 @@ function mergeLiveHistory(){
  if(!live)return;const h=seed.history,i=historyIndex(live.date),index=live.closes.filter(finite).at(-1)??null;
  h.amount[i]=live.amount;h.idx[i]=index;
  if(seed.demo&&live.bars.every(finite))seed.minutes[live.date]={bars:live.bars,cumulative:live.cumulative};
-}
-function renderCloudStatus(){
- const e=$('cloudUpdateStatus');e.hidden=false;const date=seed.cloud_update?.collected_at;
- e.textContent='日度数据每日 08:00 / 12:30 / 18:00 更新；盘中行情每分钟统一采集。'+(date?' 最近成功归档：'+new Date(date).toLocaleString('zh-CN',{timeZone:'Asia/Shanghai',hour12:false}):'');
 }
 async function refreshDailySnapshot(){
  const health=await get('/api/health');
@@ -284,7 +287,7 @@ function applyBoard(next){
  save(boardKey,next);
  seed={...next,minutes:next.minutes??{}};
  if(live)mergeLiveHistory();
- renderCloudStatus();setArchiveDates();renderDaily();renderCum();renderRadar();readArchiveDate();
+ setArchiveDates();renderDaily();renderCum();renderRadar();readArchiveDate();
 }
 window.addEventListener('ftshare:theme-change',()=>{if(!seed)return;safely('主题切换',renderDaily);if(live)safely('实时图表',renderMinute);else safely('累计图表',renderCum);});
 try{
@@ -296,7 +299,6 @@ try{
  const sourceDescription=seed.demo?'演示数据：程序生成的行情与资金样本。':'数据服务：FtShare。净申赎估算按交易日期对齐，缺失日期及原因可展开查看。';
  document.querySelectorAll('.part footer').forEach(e=>e.textContent=sourceDescription);
  const sourceNote=document.querySelector('#sourcePolicy');if(sourceNote)sourceNote.textContent=seed.demo?'离线生成的固定样本，不调用FtShare；上方接口说明用于真实数据接入。':'行情由云端统一采集，访客只读取共享缓存；日度数据按后台计划归档，成员及分类使用配置快照。';
- renderCloudStatus();
  if(!$('etfTable').innerHTML)$('etfTable').innerHTML=seed.universe.filter(f=>f.is_core_basket).map(f=>'<tr><td>'+escape(f.symbol.slice(0,6))+'</td><td>'+escape(f.name)+'</td><td class="num">--</td><td class="num">--</td><td class="num">--</td></tr>').join('');
  $('universeText').textContent='宽基分类：'+(seed.fund_count??seed.universe.length)+'只ETF，按当前跟踪指数分组回溯（含增强ETF），从上市日起纳入。累计遇缺失日停止，日期与原因可展开查看。';
  $('broadStart').addEventListener('change',setBroadRange);$('broadEnd').addEventListener('change',setBroadRange);

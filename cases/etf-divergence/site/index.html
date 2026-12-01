@@ -91,6 +91,28 @@
 </div>
 </section>
 
+<details class="signal-sources" id="signal-sources" open hidden>
+  <summary>数据来源 · FtShare 接口</summary>
+  <dl>
+    <div>
+      <dt>ETF 日份额</dt>
+      <dd><code>ft_v2_etf_share</code><span>取日频份额和日期（fund_share、trade_date），计算份额变化。</span></dd>
+    </div>
+    <div>
+      <dt>ETF 单位净值</dt>
+      <dd><code>ft_v2_etf_net_value</code><span>取原始单位净值和归属日（unit_nav、nav_date），用于估算净申赎和篮子规模。</span></dd>
+    </div>
+    <div>
+      <dt>指数日线</dt>
+      <dd><code>ft_v1_index_candlesticks</code><span>取每日收盘点位和时间（close、ts_millis），用于指数走势和事件收益。</span></dd>
+    </div>
+    <div id="signal-calendar-source" hidden>
+      <dt>交易日历</dt>
+      <dd><code>ft_v1_time_trading_calendar</code><span>校验增量行情的交易日期。</span></dd>
+    </div>
+  </dl>
+</details>
+
 </main>
 
 

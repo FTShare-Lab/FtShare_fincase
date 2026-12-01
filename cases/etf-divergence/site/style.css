@@ -54,10 +54,33 @@ code{background:#f1f5f9;padding:0 4px;border-radius:3px;font-size:12.5px}
 #rep-chart, #flow-chart, #cum-chart, #path-chart { min-width: 0; }
 .ctrl label { flex-wrap: wrap; }
 .ctrl select { max-width: 100%; }
+.signal-sources {
+  padding: 0 18px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 13px;
+}
+.signal-sources summary { padding-block: 12px; cursor: pointer; font-weight: 600; }
+.signal-sources summary::marker { color: var(--acc); }
+.signal-sources dl { margin: 0; overflow-wrap: anywhere; }
+.signal-sources dl > div:not([hidden]) {
+  display: grid;
+  grid-template-columns: minmax(120px, 24%) minmax(0, 1fr);
+  gap: 4px 16px;
+  border-top: 1px solid var(--line);
+  padding-block: 10px;
+}
+.signal-sources dt { font-weight: 600; }
+.signal-sources dd { margin: 0; }
+.signal-sources dd span { display: block; margin-top: 4px; color: var(--mut); }
+.signal-sources code { background: var(--kpi); color: var(--acc); }
 @media (max-width:600px){
   .signal-header{margin-block-start:12px;padding-block-start:12px}
   .card{padding:12px}
   #nav button{padding-inline:8px}
   .signal-filters select,.signal-card-head button,.signal-advanced summary{min-height:44px}
   .signal-advanced summary{padding-block:11px}
+  .signal-sources { padding-inline: 12px; }
+  .signal-sources dl > div:not([hidden]) { grid-template-columns: 1fr; }
 }

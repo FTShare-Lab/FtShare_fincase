@@ -8,7 +8,7 @@ const f2 = (v, d = 2) => Number.isFinite(v) ? v.toFixed(d) : '—';
 const escape = value => String(value ?? '').replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;');
 
 async function start() {
-  const response = await fetch('market.json');
+  const response = await fetch('/api/divergence/charts');
   if (!response.ok) throw new Error('行情快照暂不可用');
   const R = await response.json();
   if (R.source?.provider !== 'FtShare' || !R.engine?.x?.length || !window.echarts) {
@@ -19,6 +19,8 @@ async function start() {
   document.getElementById('coverage-status').textContent = R.source.reportedStart + ' 起，' + R.source.completeDays +
     ' / ' + R.source.observedDays + ' 个交易日的篮子净申赎完整，缺失日留空。';
   renderMarket(R);
+  document.getElementById('signal-calendar-source').hidden = !R.source.tools?.includes('ft_v1_time_trading_calendar');
+  document.getElementById('signal-sources').hidden = false;
   document.getElementById('market-state').hidden = true;
 }
 
@@ -26,6 +28,7 @@ function renderMarket(R) {
 const E = R.engine, X = E.x, N = X.length;
 /* ---------------- 导航 ---------------- */
 const secs = [...document.querySelectorAll('main > section')], nav = document.getElementById('nav');
+const chapterLinks = [...document.querySelectorAll('.ft-divergence-chapters a')];
 const drawn = {};
 function show(id) {
   secs.forEach(s => s.classList.toggle('on', s.id === id));
@@ -34,11 +37,34 @@ function show(id) {
     button.classList.toggle('on', selected);
     button.setAttribute('aria-pressed', String(selected));
   }
+  for (const link of chapterLinks) {
+    if (link.hash === '#' + id) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  }
   try { localStorage.setItem('ftshare:etf-divergence-tab', id); } catch {}
   if (!drawn[id] && DRAW[id]) { DRAW[id](); drawn[id] = 1 }
   resizeCharts();
 }
-secs.forEach(s => { const b = document.createElement('button'); b.textContent = s.dataset.title; b.dataset.id = s.id; b.onclick = () => show(s.id); nav.appendChild(b) });
+function selectTab(id, scroll = false) {
+  const fragment = '#' + id;
+  if (window.location.hash !== fragment) window.history.pushState(null, '', fragment);
+  show(id);
+  if (scroll) document.getElementById(id).scrollIntoView();
+}
+for (const section of secs) {
+  const button = document.createElement('button');
+  button.textContent = section.dataset.title;
+  button.dataset.id = section.id;
+  button.onclick = () => selectTab(section.id);
+  nav.appendChild(button);
+}
+for (const link of chapterLinks) {
+  link.addEventListener('click', event => {
+    if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    selectTab(link.hash.slice(1), true);
+  });
+}
 
 /* ---------------- 复现页 ---------------- */
 const IDXN = {"000001": "上证指数", "000300": "沪深300", "000016": "上证50", "000905": "中证500", "000852": "中证1000", "399006": "创业板指", "000688": "科创50"};
@@ -229,8 +255,20 @@ function drawTest() {
 }
 
 const DRAW = {'s-rep': () => { buildCtrl(); drawRep() }, 's-flow': drawFlow, 's-test': drawTest};
-let t0 = 's-rep'; try { t0 = localStorage.getItem('ftshare:etf-divergence-tab') || t0 } catch (e) {}
-show(Object.hasOwn(DRAW, t0) ? t0 : 's-rep');
+let savedTab;
+try { savedTab = localStorage.getItem('ftshare:etf-divergence-tab'); } catch {}
+const defaultTab = Object.hasOwn(DRAW, savedTab) ? savedTab : 's-rep';
+function showFromLocation() {
+  const id = window.location.hash.slice(1);
+  if (Object.hasOwn(DRAW, id)) {
+    show(id);
+    document.getElementById(id).scrollIntoView();
+  } else {
+    show(defaultTab);
+  }
+}
+window.addEventListener('hashchange', showFromLocation);
+showFromLocation();
 }
 
 await start().catch(error => {

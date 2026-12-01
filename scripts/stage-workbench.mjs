@@ -49,6 +49,8 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           import { createEngine } from ${JSON.stringify(join(root, 'src/engine.js'))};
           import { createRequestHandler } from ${JSON.stringify(join(root, 'src/http.js'))};
           import { limitPresentation } from ${JSON.stringify(fileURLToPath(new URL('./lib/presentation-access.mjs', import.meta.url)))};
+          import { sectorDisplay } from ${JSON.stringify(fileURLToPath(new URL('./lib/sector-display.mjs', import.meta.url)))};
+          const divergenceChart = ${JSON.stringify(JSON.stringify(divergence))};
           const assets = new Map(${JSON.stringify(assets)});
           const workbenchRoutes = new Set(${JSON.stringify(routes)});
           const retiredPages = new Set(${JSON.stringify(retiredPages)});
@@ -60,24 +62,17 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           export default {
             async fetch(request, env, context) {
               const path = new URL(request.url).pathname;
-              // On the formal domain the existing SUF Worker owns these routes.
-              // Other deployments read the same public observations through a same-origin route.
-              if (path.startsWith('/suf/api/')) {
-                if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, { status: 405 });
-                const valid = path === '/suf/api/week' || /^\\/suf\\/api\\/day\\/[0-9]{8}$/.test(path);
-                if (!valid) return new Response(null, { status: 404 });
-                if (new URL(request.url).hostname === 'etf.jtxaionline.com') return new Response(null, { status: 503 });
-                try {
-                  const upstream = await fetch('https://etf.jtxaionline.com' + path, { method: request.method, redirect: 'manual' });
-                  if (!upstream.headers.get('content-type')?.includes('application/json')) return new Response(null, { status: 502 });
-                  return upstream;
-                } catch {
-                  return new Response(null, { status: 503 });
-                }
-              }
               if (retiredPages.has(path)) return Response.redirect(new URL('/contribute/', request.url), 302);
               const limited = limitPresentation(request, path);
               if (limited) return limited;
+              if (path.startsWith('/api/sector-flow/')) return sectorDisplay(request, env.FTSHARE_CACHE);
+              if (path === '/api/divergence/charts') {
+                if (request.method !== 'GET' && request.method !== 'HEAD') return new Response(null, {status:405});
+                if (divergenceChart === 'null') return new Response(null, {status:404});
+                return new Response(request.method === 'HEAD' ? null : divergenceChart, {headers:{
+                  'content-type':'application/json; charset=utf-8','cache-control':'private, max-age=120','x-robots-tag':'noindex, nofollow'
+                }});
+              }
               if (path === '/api/basis/charts') {
                 if (!['GET', 'HEAD'].includes(request.method)) return new Response(null, { status: 405 });
                 if (!basis) return new Response(null, { status: 404 });
@@ -114,13 +109,14 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
         `,
         resolveDir: root
       },
+      define: { __FTSHARE_LIVE_ONLY__: JSON.stringify(!localDemo) },
       outfile: worker, bundle: true, format: 'esm', platform: 'browser',
       target: 'es2022', minify: true, legalComments: 'inline'
     });
     const pagesRoutes = join(directory, '_routes.json');
     const config = JSON.parse(await readFile(pagesRoutes, 'utf8'));
     config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
-    config.include.push('/suf/api/week', '/suf/api/day/*', '/vix/data/board.json', '/vix/data/view.json');
+    config.include.push('/vix/data/board.json', '/vix/data/view.json');
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {
     await rm(scratch, { recursive: true, force: true });
