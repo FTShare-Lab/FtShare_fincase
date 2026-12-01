@@ -34,7 +34,7 @@ if (mode === 'bootstrap') {
       for (const secret of [env.FTSHARE_API_KEY, env.CLOUDFLARE_API_TOKEN, token].filter(Boolean)) detail = detail.replaceAll(secret, '[redacted]');
       detail = detail.replace(/ftshare_sk_[A-Za-z0-9_-]+/g, '[redacted]');
       console.error('Collection attempt ' + (attempt + 1) + ' failed:\n' + detail.slice(-2400));
-      if (/^\s*code:\s*['"](?:quota_exceeded|rate_limited)['"]/m.test(detail) || attempt === 2) break;
+      if (/^\s*code:\s*['"](?:quota_exceeded|rate_limited|access_denied)['"]/m.test(detail) || attempt === 2) break;
       await new Promise(resolve => setTimeout(resolve, attempt ? 15000 : 5000));
     }
   }
