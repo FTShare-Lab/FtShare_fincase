@@ -3,6 +3,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary, readCaseRegistry } from './build-case-library.mjs';
+import { versionBrowserAssets } from './lib/browser-assets.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
 import { vixDisplay } from './lib/vix-display.mjs';
 import { loadBasisDisplay, validateBasisDisplay } from './lib/basis-display.mjs';
@@ -138,6 +139,7 @@ export async function stageCaseLibraryPages(vixDirectory, {
     redirects.push('/vix/assets/echarts.min.js /echarts.min.js 301');
     await writeFile(join(directory, '_redirects'), redirects.join('\n') + '\n');
     await stageWorkbench(directory, vix, cases, { basis, divergence, localDemo });
+    if (!localDemo) await versionBrowserAssets(directory);
     return { ...etf, cases: cases.map(item => item.url) };
   } catch (error) {
     await rm(directory, { recursive: true, force: true });

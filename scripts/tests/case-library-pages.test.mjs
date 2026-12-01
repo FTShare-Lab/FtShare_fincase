@@ -27,6 +27,8 @@ test('live Pages redirects the former authoring pages and still serves the Agent
   const { default: worker } = await import(pathToFileURL(join(directory, '_worker.js')));
   const { include } = JSON.parse(await readFile(join(directory, '_routes.json'), 'utf8'));
   const origin = 'https://etf.jtxaionline.com';
+  assert.ok(include.includes('/cases/etf-divergence/market.json'));
+  assert.equal((await worker.fetch(new Request(origin + '/cases/etf-divergence/market.json'))).status, 410);
   for (const page of ['/create', '/workbench', '/preview', '/legacy']) {
     for (const path of [page, page + '/']) {
       assert.ok(include.includes(path));
@@ -212,7 +214,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.doesNotMatch(sidebar, /<details|当前案例目录/);
     if (file.startsWith('etf/')) {
       const chapters = sidebar.match(/<div class="ft-etf-chapters"[^>]*>([\s\S]*?)<\/div>/)?.[1];
-      assert.deepEqual(linkPaths(chapters), ['#radar', '#part1', '#part2', '#part3']);
+      assert.deepEqual(linkPaths(chapters), ['#part1', '#part2', '#part3', '#radar']);
       for (const chapter of ['ETF 异动雷达', '盘中分钟观测', 'ETF 放量信号', '日度资金全景']) assert.ok(chapters.includes(chapter));
       assert.doesNotMatch(sidebar, /href="#chartBroad"/);
       assert.match(chartPage, /<nav class="ft-etf-chart-links"[^>]*>[\s\S]*?href="#chartBroad"/);

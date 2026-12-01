@@ -24,6 +24,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench', cases), type }
   ]));
   const routes = api.concat(pages.map(([route]) => route));
+  const retiredData = ['/vix/data/board.json', '/vix/data/view.json', '/cases/etf-divergence/market.json'];
   const authorized = {};
   if (divergence) {
     const { source, overview, engine } = divergence;
@@ -53,6 +54,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           const divergenceChart = ${JSON.stringify(JSON.stringify(divergence))};
           const assets = new Map(${JSON.stringify(assets)});
           const workbenchRoutes = new Set(${JSON.stringify(routes)});
+          const retiredData = new Set(${JSON.stringify(retiredData)});
           const retiredPages = new Set(${JSON.stringify(retiredPages)});
           const vix = ${JSON.stringify(JSON.stringify(vix))};
           const authorized = ${JSON.stringify(authorized)};
@@ -90,7 +92,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
                   'x-robots-tag': 'noindex, nofollow', 'x-content-type-options': 'nosniff'
                 } });
               }
-              if (path === '/vix/data/board.json' || path === '/vix/data/view.json') {
+              if (retiredData.has(path)) {
                 return new Response(null, { status: 410, headers: { 'cache-control': 'no-store' } });
               }
               if (workbenchRoutes.has(path)) {
@@ -116,7 +118,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     const pagesRoutes = join(directory, '_routes.json');
     const config = JSON.parse(await readFile(pagesRoutes, 'utf8'));
     config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
-    config.include.push('/vix/data/board.json', '/vix/data/view.json');
+    config.include.push(...retiredData);
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {
     await rm(scratch, { recursive: true, force: true });
