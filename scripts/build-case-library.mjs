@@ -1,4 +1,4 @@
-import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -152,7 +152,6 @@ export async function buildCaseLibrary(output, {
     writeFile(join(output, 'contribute/index.html'), addSiteNavigation(contribution.replaceAll('<!-- REPOSITORY -->', repository), 'contribute', cases)),
     copyNavigationAssets(output),
     writeFile(join(output, 'library/contribute.css'), css),
-    copyFile(join(root, 'site/contribute.js'), join(output, 'library/contribute.js')),
     writeFile(join(output, 'library/catalog.json'), JSON.stringify({ version: 1, repository, origin: 'bundled', cases }, null, 2) + '\n'),
     ...builtIn.map(async item => writeFile(join(output, item.preview), previews.has(item.id)
       ? previews.get(item.id)()

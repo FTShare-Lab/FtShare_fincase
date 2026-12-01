@@ -13,9 +13,13 @@ const api = ['/api', '/api/catalog', '/api/instruments', '/api/search', '/api/da
 
 export async function stageWorkbench(directory, vix, cases, { divergence = null, basis = null, localDemo = false } = {}) {
   const { build } = requireEtf('esbuild');
-  const pages = assetFiles.filter(([, , type]) => type === 'text/html');
-  await Promise.all(assetFiles.filter(([, , type]) => type !== 'text/html')
-    .map(([route, filename]) => copyFile(join(root, 'public', filename), join(directory, route))));
+  const authorPages = assetFiles.filter(([, , type]) => type === 'text/html');
+  const pages = localDemo ? authorPages : [];
+  const retiredPages = localDemo ? [] : authorPages.flatMap(([route]) => [route, route + '/']);
+  if (localDemo) {
+    await Promise.all(assetFiles.filter(([, , type]) => type !== 'text/html')
+      .map(([route, filename]) => copyFile(join(root, 'public', filename), join(directory, route))));
+  }
   const assets = await Promise.all(pages.map(async ([route, filename, type]) => [
     route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench', cases), type }
   ]));
@@ -47,6 +51,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           import { limitPresentation } from ${JSON.stringify(fileURLToPath(new URL('./lib/presentation-access.mjs', import.meta.url)))};
           const assets = new Map(${JSON.stringify(assets)});
           const workbenchRoutes = new Set(${JSON.stringify(routes)});
+          const retiredPages = new Set(${JSON.stringify(retiredPages)});
           const vix = ${JSON.stringify(JSON.stringify(vix))};
           const authorized = ${JSON.stringify(authorized)};
           const basis = ${JSON.stringify(basis)};
@@ -55,6 +60,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           export default {
             async fetch(request, env, context) {
               const path = new URL(request.url).pathname;
+              if (retiredPages.has(path)) return Response.redirect(new URL('/contribute/', request.url), 302);
               const limited = limitPresentation(request, path);
               if (limited) return limited;
               if (path === '/api/basis/charts') {
@@ -98,7 +104,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     });
     const pagesRoutes = join(directory, '_routes.json');
     const config = JSON.parse(await readFile(pagesRoutes, 'utf8'));
-    config.include.push(...routes.filter(route => !route.startsWith('/api/')));
+    config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
     config.include.push('/vix/data/board.json', '/vix/data/view.json');
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {

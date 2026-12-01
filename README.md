@@ -33,7 +33,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 - `cases/vix/` 目前只公开 VIX 产品入口和说明。
 - `cases/basis/` 存放股指期货基差看板与合成样例。
 - `cases/etf-divergence/` 存放宽基 ETF 份额背离看板及数据核验脚本。
-- `cases/workbench/` 存放样例工作台、贡献导出和 Agent API。
+- `cases/workbench/` 存放本地示例和 Agent API 实现。
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。
 
@@ -63,7 +63,7 @@ DATA_MODE=live ENABLE_RADAR=1 npm --prefix cases/etf run build
 FTSHARE_LOCAL_DEMO=0 node scripts/stage-case-library-pages.mjs --vix "$VIX_STAGE_DIR"
 ```
 
-构建命令返回新生成的 `dist/case-library-pages-*` 目录。案例目录接口 `/api/cases` 合并 `site/cases.json` 的内置案例和 `cases/` 下的社区配置。工作台的 Agent API 入口为 `/api`。
+构建命令返回新生成的 `dist/case-library-pages-*` 目录。正式案例由 `site/cases.json` 登记，目录接口为 `/api/cases`。Agent API 入口为 `/api`。提交案例通过 GitHub Fork 和 PR 完成。
 
 ## 参与贡献
 

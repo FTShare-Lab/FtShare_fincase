@@ -7,16 +7,13 @@ body { margin: 0; color: var(--ft-ink); background: var(--ft-page-bg); font-fami
   font: 400 15px/1.65 var(--ft-site-font);
 }
 .submit-intro { max-width: 640px; margin: 0 0 28px; }
-.submit-intro .preview-label { margin: 0 0 7px; color: var(--ft-accent); font-size: 13px; font-weight: 700; }
 .submit-intro h1 { margin: 0 0 10px; font-size: clamp(32px, 4vw, 46px); line-height: 1.15; letter-spacing: -.035em; }
 .contribution-page h2 { margin: 0; font-size: 20px; line-height: 1.35; }
 .contribution-page h3 { margin: 0; font-size: 15px; }
 .contribution-page p { margin: 0; color: var(--ft-muted); }
-.submit-intro p:last-child { font-size: 16px; }
-.submit-paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.submit-card, .submit-checklist { border: 1px solid var(--ft-rule); border-radius: 12px; background: var(--ft-chrome); }
-.submit-card { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 22px; }
-.submit-card p { flex: 1; }
+.submit-intro > p { font-size: 16px; }
+.submit-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.submit-checklist { border: 1px solid var(--ft-rule); border-radius: 12px; background: var(--ft-chrome); }
 .submit-action {
   display: inline-flex;
   align-items: center;
@@ -31,23 +28,18 @@ body { margin: 0; color: var(--ft-ink); background: var(--ft-page-bg); font-fami
   text-decoration: none;
   cursor: pointer;
 }
-.submit-card .submit-action { margin-top: 10px; }
 .submit-action.primary { background: var(--ft-accent); color: var(--ft-on-accent); border-color: var(--ft-accent); }
 .submit-action:hover { box-shadow: 0 0 0 2px var(--ft-rule); }
-.contribution-page :is(a,button):focus-visible { outline: 2px solid var(--ft-focus); outline-offset: 3px; }
+.contribution-page a:focus-visible { outline: 2px solid var(--ft-focus); outline-offset: 3px; }
 .submit-checklist { margin-top: 22px; padding: clamp(16px, 3vw, 27px); scroll-margin-top: 15px; }
 .submit-checklist header { display: flex; align-items: baseline; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; }
 .submit-checklist header a { color: var(--ft-accent); font-size: 13px; text-underline-offset: 3px; }
-.submit-steps { margin: 14px 0 18px; padding: 0; list-style: none; }
+.submit-steps { margin: 14px 0 4px; padding: 0; list-style: none; }
 .submit-steps li { display: grid; grid-template-columns: 28px 1fr; align-items: start; column-gap: 12px; padding: 12px 0; }
 .submit-steps li + li { border-top: 1px solid var(--ft-rule); }
 .submit-steps li > span { display: grid; place-items: center; width: 25px; height: 25px; background: var(--ft-rail-selected); color: var(--ft-accent); border-radius: 50%; font: 650 13px/1 var(--ft-site-font); }
 .contribution-page p.submit-data { background: var(--ft-rail-surface); border-inline-start: 2px solid var(--ft-accent); border-radius: 4px; padding: 10px 13px; font-size: 13px; }
-.submit-footer { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; margin-top: 18px; }
-#copy-status { color: var(--ft-muted); font-size: 13px; }
-#pr-template { margin-top: 12px; width: 100%; min-height: 220px; }
+.contribution-page p.submit-review { margin-bottom: 16px; }
 @media (max-width: 640px) {
-  .submit-paths { grid-template-columns: 1fr; gap: 12px; }
-  .submit-card { padding: 16px; }
   .submit-checklist { margin-top: 16px; }
 }

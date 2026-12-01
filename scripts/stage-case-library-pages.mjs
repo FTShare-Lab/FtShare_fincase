@@ -82,13 +82,14 @@ export async function stageCaseLibraryPages(vixDirectory, {
     const divergenceSource = join(root, divergenceRoute, 'site');
     const divergenceOutput = join(directory, divergenceRoute);
     await mkdir(divergenceOutput, { recursive: true });
-    const [etfHtml, entryScript] = await Promise.all([
-      readFile(join(directory, 'index.html'), 'utf8'), readFile(join(root, 'site/entry.js'), 'utf8')
-    ]);
-    const cases = await buildCaseLibrary(directory, { communityDirectory, divergence, basis, registry, localDemo: etf.mode === 'demo' });
+    const localDemo = etf.mode === 'demo';
+    const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
+    const cases = await buildCaseLibrary(directory, { communityDirectory, divergence, basis, registry, localDemo });
     const etfPage = addSiteNavigation(etfHtml, 'etf', cases, 'etf-flow');
+    const entryScript = localDemo ? await readFile(join(root, 'site/entry.js'), 'utf8') : null;
+    const home = entryScript ? etfPage.replace('<meta name="viewport"', () => `<script>${entryScript}</script>\n<meta name="viewport"`) : etfPage;
     await Promise.all([
-      writeFile(join(directory, 'index.html'), etfPage.replace('<meta name="viewport"', () => `<script>${entryScript}</script>\n<meta name="viewport"`)),
+      writeFile(join(directory, 'index.html'), home),
       writeFile(join(directory, 'etf/index.html'), etfPage),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       stageBasis(directory, cases, basis),
@@ -124,7 +125,7 @@ export async function stageCaseLibraryPages(vixDirectory, {
       '/cases/' + id + '/' === entry ? [] : [`/cases/${id} ${entry} 302`]);
     redirects.push('/vix/assets/echarts.min.js /echarts.min.js 301');
     await writeFile(join(directory, '_redirects'), redirects.join('\n') + '\n');
-    await stageWorkbench(directory, vix, cases, { basis, divergence, localDemo: etf.mode === 'demo' });
+    await stageWorkbench(directory, vix, cases, { basis, divergence, localDemo });
     return { ...etf, cases: cases.map(item => item.url) };
   } catch (error) {
     await rm(directory, { recursive: true, force: true });

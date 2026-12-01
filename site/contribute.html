@@ -6,58 +6,30 @@
   <meta name="description" content="在 GitHub Fork FtShare 官方仓库，提交你自己的金融案例。">
   <title>提交金融案例 · FtShare</title>
   <link rel="stylesheet" href="/library/contribute.css">
-  <script type="module" src="/library/contribute.js"></script>
 </head>
 <body>
   <main class="contribution-page" id="main">
   <header class="submit-intro">
-    <p class="preview-label">开源社区</p>
     <h1>提交金融案例</h1>
-    <p>用图表回答一个市场问题。把你的看板、数据口径和复现方法整理好，通过 GitHub 提交给 FtShare。</p>
+    <p>在 GitHub Fork 官方仓库，提交你的案例源码和复现说明。</p>
+    <div class="submit-actions">
+      <a class="submit-action primary" href="<!-- REPOSITORY -->/fork">Fork 官方仓库 <span aria-hidden="true">↗</span></a>
+      <a class="submit-action" href="<!-- REPOSITORY -->/compare">在 GitHub 发起 PR <span aria-hidden="true">↗</span></a>
+    </div>
   </header>
-
-  <div class="submit-paths" aria-label="选择开始方式">
-    <section class="submit-card">
-      <h2>已有案例</h2>
-      <p>整理现有看板的源码或配置，以及作者、数据来源和本地验证结果。</p>
-      <a class="submit-action primary" href="#prepare">准备提交 <span aria-hidden="true">↓</span></a>
-    </section>
-    <section class="submit-card">
-      <h2>从工作台开始</h2>
-      <p>从空白看板或现成模板起步。预览图表后导出配置，附上复现说明。</p>
-      <a class="submit-action" href="/create">打开工作台 <span aria-hidden="true">→</span></a>
-    </section>
-  </div>
 
   <section id="prepare" class="submit-checklist" aria-labelledby="prepare-title">
     <header>
-      <h2 id="prepare-title">提交前准备</h2>
-      <a href="<!-- REPOSITORY -->/blob/main/CONTRIBUTING.md">查看完整贡献指南</a>
+      <h2 id="prepare-title">提交步骤</h2>
+      <a href="<!-- REPOSITORY -->/blob/main/CONTRIBUTING.md">完整贡献指南</a>
     </header>
     <ol class="submit-steps">
-      <li><span aria-hidden="true">1</span><div><h3>Fork 官方仓库</h3><p>在自己的 Fork 新建分支，把文件放到 <code>cases/&lt;案例标识&gt;/</code>。</p></div></li>
-      <li><span aria-hidden="true">2</span><div><h3>留下复现说明</h3><p>写清作者、研究问题、数据来源和计算口径，附上本地预览截图或测试结果。</p></div></li>
-      <li><span aria-hidden="true">3</span><div><h3>发起 Pull Request</h3><p>提交到官方仓库的 <code>main</code>。通过数据与展示验收后安排上架，并保留作者署名。</p></div></li>
+      <li><span aria-hidden="true">1</span><div><h3>Fork 后新建分支</h3><p>在自己的仓库副本里建分支。新增案例放在 <code>cases/&lt;案例标识&gt;/</code>。</p></div></li>
+      <li><span aria-hidden="true">2</span><div><h3>本地验证并写 README</h3><p>写清作者、研究问题、数据来源、计算口径和运行步骤，附上截图或测试结果。</p></div></li>
+      <li><span aria-hidden="true">3</span><div><h3>向官方仓库发起 Pull Request</h3><p>推送到自己的 Fork，点击「在 GitHub 发起 PR」并选择跨 Fork 比较。目标分支选官方仓库的 <code>main</code>，再填写 GitHub 的提交模板。</p></div></li>
     </ol>
-    <p class="submit-data">请勿附带原始行情、私有快照或 API Key。模拟数据可用于本地预览，正式发布需要可追溯、已验收的数据。</p>
-    <div class="submit-footer">
-      <a class="submit-action primary" href="<!-- REPOSITORY -->/fork">前往 GitHub Fork <span aria-hidden="true">↗</span></a>
-      <button type="button" class="submit-action" id="copy-pr">复制 PR 模板</button>
-      <span id="copy-status" role="status"></span>
-    </div>
-    <textarea id="pr-template" hidden aria-label="Pull Request 模板" readonly>## 案例与作者
-- 案例名称：
-- 作者：
-- 研究问题：
-
-## 数据和计算
-- 数据来源与覆盖范围：
-- 计算口径与缺失值处理：
-
-## 本地验证
-- 运行步骤：
-- 截图或测试结果：
-</textarea>
+    <p class="submit-review">维护者审核并合并 PR。通过真实数据及展示验收后，案例会进入侧栏并保留作者署名。</p>
+    <p class="submit-data">请勿附带原始行情、私有快照或 API Key。正式案例使用可追溯、已验收的 FtShare 或内网数据。模拟数据仅用于本地测试。</p>
   </section>
 </main>
 </body>

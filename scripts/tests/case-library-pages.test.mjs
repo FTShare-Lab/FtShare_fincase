@@ -8,8 +8,38 @@ import test from 'node:test';
 import { contributionFiles } from '../../cases/workbench/public/case-export.js';
 import { createEngine } from '../../cases/workbench/src/engine.js';
 import { stageCaseLibraryPages, checkCasePages } from '../stage-case-library-pages.mjs';
+import { stageWorkbench } from '../stage-workbench.mjs';
 import { loadCommunityCases } from '../lib/community-cases.mjs';
 import { checkCaseRoutes, readCaseRegistry } from '../build-case-library.mjs';
+
+test('live Pages redirects the former authoring pages and still serves the Agent API', async t => {
+  const directory = await mkdtemp(join(tmpdir(), 'ftshare-api-only-'));
+  t.after(() => rm(directory, { recursive: true, force: true }));
+  await writeFile(join(directory, '_worker.js'), "export default { fetch() { return new Response(null, {status: 404}); } }");
+  await writeFile(join(directory, '_routes.json'), JSON.stringify({ include: ['/api/*'], exclude: [] }));
+  const dates = ['2026-11-26', '2026-11-27'];
+  const divergence = {
+    source: { provider: 'FtShare', flowDate: dates[1] },
+    overview: { x: dates, total: [2, 4], sse: [3000, 3100], flows: {} },
+    engine: { x: dates, idx_000001: [3000, 3100], idx_000300: [4000, 4100] }
+  };
+  await stageWorkbench(directory, {}, [], { divergence });
+  const { default: worker } = await import(pathToFileURL(join(directory, '_worker.js')));
+  const { include } = JSON.parse(await readFile(join(directory, '_routes.json'), 'utf8'));
+  const origin = 'https://etf.jtxaionline.com';
+  for (const page of ['/create', '/workbench', '/preview', '/legacy']) {
+    for (const path of [page, page + '/']) {
+      assert.ok(include.includes(path));
+      const response = await worker.fetch(new Request(origin + path + '?view=previous'));
+      assert.equal(response.status, 302);
+      assert.equal(response.headers.get('location'), origin + '/contribute/');
+    }
+  }
+  await assert.rejects(readFile(join(directory, 'drafts.js')), { code: 'ENOENT' });
+  const api = await worker.fetch(new Request(origin + '/api/catalog'));
+  assert.equal(api.status, 200);
+  assert.ok((await api.json()).datasets.some(dataset => dataset.id === 'etf'));
+});
 
 test('the case registry rejects duplicate entries, legacy aliases, and reserved routes', async () => {
   assert.equal((await readCaseRegistry()).find(item => item.id === 'etf-flow').navTitle, 'ETF 资金');
@@ -137,10 +167,10 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/fork/);
   assert.match(contribution, /<h1>提交金融案例<\/h1>/);
   assert.match(contribution, /请勿附带原始行情/);
-  assert.match(contribution, /href="\/create">打开工作台/);
-  assert.match(contribution, /href="#prepare">准备提交/);
-  assert.match(contribution, /src="\/library\/contribute.js"/);
-  assert.match(await read('library/contribute.js'), /navigator\.clipboard\.writeText/);
+  assert.match(contribution, /href="https:\/\/github.com\/FTShare-Lab\/FtShare_fincase\/compare"/);
+  assert.match(contribution, /跨 Fork 比较/);
+  assert.doesNotMatch(contribution, /工作台|我的草稿|准备提交|复制 PR 模板|href="\/(?:create|workbench|preview)/);
+  await assert.rejects(read('library/contribute.js'), { code: 'ENOENT' });
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
   const caseRoutes = ['/etf/', '/vix/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
