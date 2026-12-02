@@ -26,6 +26,13 @@ for(const file of files){
   links++;
  }
 }
+const readme = await readFile('README.md', 'utf8');
+const cases = JSON.parse(await readFile('site/cases.json', 'utf8'));
+const dashboardLinks = [...readme.matchAll(/\]\((https:\/\/etf\.jtxaionline\.com\/[^)]+)\)/g)]
+  .map(match => new URL(match[1]).pathname);
+for (const item of cases) {
+  if (!dashboardLinks.includes(item.entry)) throw Error('Dashboard missing from README: ' + item.entry);
+}
 const gallery = JSON.parse(await readFile('dsh-ft-gallery.json','utf8'));
 for (const entry of gallery.entries) {
   checkReferral(entry.url, entry.id);
