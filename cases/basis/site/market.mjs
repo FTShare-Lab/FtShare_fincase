@@ -15,6 +15,7 @@ async function start() {
     const dark = document.documentElement.dataset.theme === 'dark';
     const color = dark ? '#a9bec7' : '#506461';
     chart.setOption({
+      color: dark ? ['#79baff', '#ffaf69', '#91a4b3'] : ['#1759a8', '#b04c0b', '#748591'],
       legend: { textStyle: { color } },
       xAxis: { axisLabel: { color } },
       yAxis: [{ axisLabel: { color }, splitLine: { lineStyle: { color: dark ? '#28414b' : '#e5eeeb' } } }, { axisLabel: { color } }]
@@ -58,8 +59,7 @@ async function start() {
     byId('coverage').textContent = `${rows[0][0]} 至 ${latest} · ${granularity} · F061 覆盖始于 ${data.coverage}`;
     chart.setOption({
       animation: false,
-      color: ['#147467', '#4267a8', '#ad7238'],
-      legend: { top: 0 },
+      legend: { top: 0, itemWidth: 30, itemHeight: 10 },
       tooltip: { trigger: 'axis', confine: true },
       grid: { left: 57, right: 55, top: 47, bottom: 61 },
       xAxis: { type: 'category', data: rows.map(row => row[0]), axisLabel: { hideOverlap: true } },
@@ -69,8 +69,8 @@ async function start() {
       ],
       dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 8, showDataShadow: false }],
       series: [
-        { name: '年化基差（%）', type: 'line', showSymbol: false, connectNulls: false, data: rows.map(row => row[2]) },
-        { name: '现货收盘（点）', type: 'line', showSymbol: false, connectNulls: false, yAxisIndex: 1, data: rows.map(row => row[1]) },
+        { name: '年化基差（%）', type: 'line', lineStyle: { type: 'solid', width: 2.5 }, showSymbol: false, connectNulls: false, data: rows.map(row => row[2]) },
+        { name: '现货收盘（点）', type: 'line', lineStyle: { type: 'dashed', width: 2 }, showSymbol: false, connectNulls: false, yAxisIndex: 1, data: rows.map(row => row[1]) },
         { name: '两日变化（百分点）', type: 'bar', itemStyle: { opacity: 0.42 }, data: rows.map(row => row[4]) }
       ]
     }, { notMerge: true });
