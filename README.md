@@ -2,6 +2,8 @@
 
 在浏览器里观察 A 股 ETF 的成交、申赎、波动和板块资金动向。盘中可以比较当前成交与历史同一时点的节奏，盘后可以回看资金流向，并检验份额背离信号的历史表现。看板使用 [FtShare 金融数据服务](https://ftai.chat/ftshare?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)。
 
+[![main 自动检查](https://github.com/FTShare-Lab/FtShare_fincase/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/FTShare-Lab/FtShare_fincase/actions/workflows/ci.yml?query=branch%3Amain) [![最新发布版本](https://img.shields.io/github/v/release/FTShare-Lab/FtShare_fincase?label=Release)](https://github.com/FTShare-Lab/FtShare_fincase/releases/latest) [![官网浏览量，11 月 25 日至 12 月 1 日约 3,943 次](https://img.shields.io/static/v1?label=%E5%AE%98%E7%BD%91%E6%B5%8F%E8%A7%88%E9%87%8F&message=11/25%E2%80%9312/01%20%C2%B7%20%E7%BA%A6%203%2C943&color=007a78)](#浏览量口径) [![MIT 许可证](https://img.shields.io/github/license/FTShare-Lab/FtShare_fincase)](LICENSE)
+
 **[打开在线案例库](https://etf.jtxaionline.com/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)** · [选择看板](#选择看板) · [本地运行](#运行-etf-看板) · [测试与发布](#测试与发布) · [参与贡献](#参与贡献)
 
 ## 选择看板
@@ -95,6 +97,10 @@ FTSHARE_LOCAL_DEMO=0 node scripts/stage-case-library-pages.mjs --vix "$VIX_STAGE
 PR 是合并建议，提交后不会直接修改主分支或正式网站。修正文档也可以直接在自己的 Fork 网页中编辑，不必先配置数据服务。
 
 [完整贡献流程与命令示例](CONTRIBUTING.md) · [ETF 开发要求](cases/etf/CONTRIBUTING.md) · [报告问题或提出建议](https://github.com/FTShare-Lab/FtShare_fincase/issues)
+
+## 浏览量口径
+
+Cloudflare Web Analytics 估算，2026 年 11 月 25 日至 12 月 1 日（北京时间），案例库正式域名 `etf.jtxaionline.com` 共记录约 **3,943 次页面浏览**。同一人多次打开页面可分别计数。顶部徽章展示这七个完整自然日的统计快照。
 
 ## FtShare 数据服务
 
