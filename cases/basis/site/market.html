@@ -27,7 +27,11 @@
         </div>
         <dl class="basis-stats">
           <div><dt>年化基差</dt><dd id="annual">—</dd></div>
-          <div><dt>期现点差</dt><dd id="spread">—</dd></div>
+          <div>
+            <dt>期现点差</dt>
+            <dd id="spread">—</dd>
+            <dd id="spread-previous" class="basis-stat-note" hidden></dd>
+          </div>
           <div><dt>现货收盘</dt><dd id="close">—</dd></div>
           <div><dt>两日基差变化</dt><dd id="change">—</dd></div>
         </dl>
@@ -35,7 +39,7 @@
           <h2>年化基差与指数走势</h2>
           <p id="coverage" class="basis-caption"></p>
           <div id="basis-chart" class="chart-canvas" role="img" aria-label="左轴蓝色实线为年化基差，右轴橙色虚线为现货收盘。灰色柱形为两日基差变化。" aria-busy="true"></div>
-          <p class="basis-caption">年化基差取自 F061，按百分比显示。期现点差为对应期货结算价减现货收盘价。历史缺值留空。</p>
+          <p class="basis-caption">年化基差取自 F061，按百分比显示。期现点差为主力期货结算价减现货收盘价。正值为升水，负值为贴水。历史缺值留空。</p>
         </div>
       </div>
     </section>

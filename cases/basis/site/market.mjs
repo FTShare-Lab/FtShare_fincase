@@ -8,6 +8,17 @@ const chartRoot = byId('basis-chart');
 const picker = byId('instrument');
 const range = byId('range');
 
+function spreadValue(points) {
+  if (!Number.isFinite(points)) return '—';
+  if (points === 0) return '约 0.0 点';
+  return (points > 0 ? '+' : '') + format(points, ' 点', 1);
+}
+
+function spreadLabel(points) {
+  if (!Number.isFinite(points) || points === 0) return '';
+  return points < 0 ? '（贴水）' : '（升水）';
+}
+
 async function start() {
   const chart = globalThis.echarts.init(chartRoot);
   const cache = new Map();
@@ -33,6 +44,7 @@ async function start() {
     if (!data) {
       byId('as-of').textContent = '正在加载基差数据';
       for (const id of ['annual', 'spread', 'close', 'change', 'coverage']) byId(id).textContent = '—';
+      byId('spread-previous').hidden = true;
       chart.clear();
       try {
         const response = await fetch('/api/basis/charts?index=' + encodeURIComponent(code));
@@ -52,7 +64,22 @@ async function start() {
     const rows = data[range.value];
     const [latest, close, annual, spread, change] = rows.at(-1);
     byId('annual').textContent = format(annual, '%', 2);
-    byId('spread').textContent = format(spread, ' 点', 1);
+    const current = byId('spread');
+    current.textContent = spreadValue(spread);
+    const label = spreadLabel(spread);
+    if (label) {
+      const state = document.createElement('span');
+      state.className = spread < 0 ? 'spread-discount' : 'spread-premium';
+      state.textContent = label;
+      current.append(state);
+    }
+    const previous = data.daily.at(-2);
+    const note = byId('spread-previous');
+    note.hidden = !Number.isFinite(spread) || !Number.isFinite(previous?.[3]);
+    if (!note.hidden) {
+      note.textContent = '上日 ' + spreadValue(previous[3]) + spreadLabel(previous[3]);
+      note.title = previous[0] + ' · 当日主力期货结算价减现货收盘价';
+    }
     byId('close').textContent = format(close, ' 点', 1);
     byId('change').textContent = format(change, ' 个百分点', 2);
     const granularity = range.value === 'monthly' ? '月末采样（当月截至最新交易日）' : '交易日';
