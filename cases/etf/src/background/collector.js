@@ -4,9 +4,17 @@ import { chinaDate, BASKET } from '../server/model.js';
 import { requestPacer } from '../../scripts/lib/request-pacer.mjs';
 import universe from '../../config/universe.json' with { type: 'json' };
 
+function collectionWindow(time) {
+  const local = new Date(time + 8 * 3600000);
+  const hm = local.toISOString().slice(11, 16);
+  if ([0,6].includes(local.getUTCDay())) return null;
+  if ((hm >= '09:30' && hm <= '11:30') || (hm >= '13:00' && hm <= '15:00')) return 'trading';
+  if ((hm > '11:30' && hm <= '11:35') || ['11:45','11:59'].includes(hm)) return '11:30';
+  if ((hm > '15:00' && hm <= '15:05') || ['15:15','15:30','15:59'].includes(hm)) return '15:00';
+  return null;
+}
 export function tradingMinute(time) {
-  const d = new Date(time + 8 * 3600000), hm = d.toISOString().slice(11, 16), day = d.getUTCDay();
-  return day > 0 && day < 6 && ((hm >= '09:30' && hm <= '11:30') || (hm >= '13:00' && hm <= '15:02'));
+  return Boolean(collectionWindow(time));
 }
 export function mergeLiveCache(next, previous) {
   if (!previous || previous.date !== next.date) return next;
@@ -33,9 +41,16 @@ export function kvResponseCache(kv, now = Date.now) {
   };
 }
 export async function collectMinute(env, { now = Date.now, fetcher = fetch, force = false } = {}) {
-  const time = now(); if (!force && !tradingMinute(time)) return { skipped: 'outside_trading_session' };
+  const time = now(), window = collectionWindow(time); if (!force && !window) return { skipped: 'outside_trading_session' };
   const kv = env.FTSHARE_CACHE;
   const prior = await kv.get('live:snapshot', 'json');
+  const snapshot = prior?.value;
+  if (!force && window !== 'trading' && snapshot?.date === chinaDate(time)) {
+    const end = snapshot.slots.indexOf(window);
+    if (end >= 0 && snapshot.coverage.length > end && snapshot.coverage.slice(0,end+1).every(count => count === BASKET.length)) {
+      return { skipped: 'session_complete' };
+    }
+  }
   const slot = Math.floor(time / 60000);
   if (prior?.attempt_slot >= slot || Date.parse(prior?.next_attempt_at || '') > time) return { skipped: 'already_collected_or_cooling_down' };
   const stop = new AbortController(), abort = AbortSignal.any([AbortSignal.timeout(45000), stop.signal]), pacer = requestPacer({ intervalMs: 250 });
