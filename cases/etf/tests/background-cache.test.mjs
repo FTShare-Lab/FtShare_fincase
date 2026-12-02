@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { createGateway } from '../src/gateway.js';
 import { createReadOnlyService } from '../src/server/read-only.js';
 import worker, { collectMinute, tradingMinute, mergeLiveCache, kvResponseCache } from '../src/background/collector.js';
+import { aggregateMinute } from '../src/server/model.js';
 import { requestPacer } from '../scripts/lib/request-pacer.mjs';
 const demo = JSON.parse(await readFile(new URL('../data/demo-seed.json', import.meta.url)));
 const seed = { ...demo, demo: undefined, provider: 'FTShare' };
@@ -85,10 +86,28 @@ test('Cloudflare cron names weekdays explicitly so Friday is not lost to its Sun
 
 test('post-session retries stop before touching the provider once all minutes are complete', async () => {
   const noon = Date.parse(date+'T11:32:00+08:00');
-  const slots=['11:29','11:30','13:01'], value={date,slots,coverage:[20,20,0]};
+  const slots=['11:29','11:30','13:01'], value={date,slots,coverage:[20,20,0],bars:[1,0,null]};
   const env={FTSHARE_CACHE:kv({'live:snapshot':JSON.stringify({value})})};
   assert(tradingMinute(noon));
   assert(tradingMinute(Date.parse(date+'T15:05:00+08:00')));
   assert(!tradingMinute(Date.parse(date+'T11:50:00+08:00')));
   assert.deepEqual(await collectMinute(env,{now:()=>noon,fetcher:()=>assert.fail('unexpected upstream read')}),{skipped:'session_complete'});
+});
+
+test('minute coverage requires valid turnover and cumulative turnover stops at a missing bar', () => {
+  const symbols = ['A', 'B'];
+  const ts_millis = Date.parse(date + 'T09:30:00+08:00');
+  const rows = [{symbol:'A', ts_millis, turnover:0}, {symbol:'B', ts_millis, turnover:null}];
+  const partial = aggregateMinute(rows, symbols, date);
+  assert.equal(partial.coverage[0], 1);
+  assert.equal(partial.bars[0], null);
+  const full = aggregateMinute([...rows, {symbol:'B', ts_millis, turnover:0}], symbols, date);
+  assert.equal(full.coverage[0], 2);
+  assert.equal(full.bars[0], 0);
+  const next = {date, slots:['09:30','09:31','09:32'], bars:[1,null,3], coverage:[20,19,20], closes:[1,1,1]};
+  const old = {...next, coverage:[20,20,20]};
+  const merged = mergeLiveCache(next, old);
+  assert.deepEqual(merged.coverage, [20,19,20]);
+  assert.deepEqual(merged.cumulative, [1,null,null]);
+  assert.equal(merged.last_complete_minute, '09:32');
 });

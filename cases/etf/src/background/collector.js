@@ -1,6 +1,6 @@
 import { createDataService } from '../server/service.js';
 import { createFTShare } from '../server/ftshare.js';
-import { chinaDate, BASKET } from '../server/model.js';
+import { chinaDate, BASKET, cumulative } from '../server/model.js';
 import { requestPacer } from '../../scripts/lib/request-pacer.mjs';
 import universe from '../../config/universe.json' with { type: 'json' };
 
@@ -20,11 +20,11 @@ export function mergeLiveCache(next, previous) {
   if (!previous || previous.date !== next.date) return next;
   const result = structuredClone(next);
   for (let i = 0; i < result.bars.length; i++) {
-    if (result.coverage[i] !== 20 && previous.coverage[i] === 20) { result.bars[i] = previous.bars[i]; result.coverage[i] = 20; }
+    if (result.coverage[i] !== BASKET.length && previous.coverage[i] === BASKET.length && Number.isFinite(previous.bars[i])) { result.bars[i] = previous.bars[i]; result.coverage[i] = BASKET.length; }
     if (result.closes[i] == null) result.closes[i] = previous.closes[i];
   }
-  result.last_complete_minute = result.slots.filter((s, i) => result.coverage[i] === 20).at(-1) || null;
-  let total = 0; result.cumulative = result.bars.map(v => v == null ? null : (total += v));
+  result.last_complete_minute = result.slots.filter((s, i) => result.coverage[i] === BASKET.length && Number.isFinite(result.bars[i])).at(-1) || null;
+  result.cumulative = cumulative(result.bars);
   return result;
 }
 export function kvResponseCache(kv, now = Date.now) {
@@ -47,7 +47,7 @@ export async function collectMinute(env, { now = Date.now, fetcher = fetch, forc
   const snapshot = prior?.value;
   if (!force && window !== 'trading' && snapshot?.date === chinaDate(time)) {
     const end = snapshot.slots.indexOf(window);
-    if (end >= 0 && snapshot.coverage.length > end && snapshot.coverage.slice(0,end+1).every(count => count === BASKET.length)) {
+    if (end >= 0 && snapshot.coverage.length > end && snapshot.coverage.slice(0,end+1).every((count, i) => count === BASKET.length && Number.isFinite(snapshot.bars?.[i]))) {
       return { skipped: 'session_complete' };
     }
   }
