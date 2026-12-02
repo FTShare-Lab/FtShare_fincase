@@ -4,7 +4,19 @@
 
 官网直接打开 ETF 资金观测台。维护者审核并合并 PR，案例通过数据与展示验收后安排上线，并保留作者署名。[开源社区](https://etf.jtxaionline.com/contribute/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)
 
-**外部用户无需加入 FTShare-Lab 组织，也无需原仓库写权限。** 将仓库 Fork 到自己的账号，在自己的分支提交修改，再向原仓库的 `main` 发起 PR 即可。维护者审核后决定是否合并；提交 PR 不会直接改动主分支或正式网站。[GitHub 官方贡献流程](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
+**外部用户无需加入 FTShare-Lab 组织，也无需原仓库写权限。** 将仓库 Fork 到自己的账号，在自己的分支提交修改，再向原仓库的 `test` 发起 PR 即可。维护者审核后决定是否合并；提交 PR 不会直接改动主分支或正式网站。[GitHub 官方贡献流程](https://docs.github.com/en/get-started/exploring-projects-on-github/contributing-to-a-project)
+
+## 官方仓库的维护流程
+
+维护者在同一个 `test` 分支开发和测试。外部贡献从个人 Fork 提交到 `test`。准备发布时，维护者从官方 `test` 向 `main` 发起 PR，选择 **Create a merge commit**，保留测试分支的提交历史。合并后，在干净的 `test` 工作目录运行以下命令同步分支。
+
+```sh
+git fetch origin
+git merge --ff-only origin/main
+git push origin test
+```
+
+正式站发布使用 `main` 中选定的提交及已验收的数据。
 
 ## 可以修改哪些内容
 
@@ -21,12 +33,12 @@
 
 适合修正文字、链接和简短说明，无需配置本地开发环境：
 
-1. 打开 [原仓库](https://github.com/FTShare-Lab/FtShare_fincase)，点击右上角 **Fork**，在自己的账号下创建副本；保留默认仓库名即可。
-2. 在自己的 Fork 切换到 `main`，通过分支菜单创建一个分支，例如 `docs/improve-readme`。
+1. 打开 [原仓库](https://github.com/FTShare-Lab/FtShare_fincase)，点击右上角 **Fork**，在自己的账号下创建副本；保留默认仓库名，并取消勾选 **Copy the main branch only**，以便副本包含 `test`。
+2. 在自己的 Fork 切换到 `test`，通过分支菜单创建一个分支，例如 `docs/improve-readme`。
 3. 打开要修改的文档，点击编辑按钮，完成修改并预览格式。
 4. 点击 **Commit changes**，将改动保存到刚创建的分支。
 5. 回到自己的 Fork，选择该分支，点击 **Contribute → Open pull request**。也可在原仓库的 **Pull requests → New pull request → compare across forks** 中选择自己的分支。
-6. 核对目标为 `FTShare-Lab/FtShare_fincase` 的 `main`，来源为自己的 Fork 和修改分支，填写说明并点击 **Create pull request**。
+6. 核对目标为 `FTShare-Lab/FtShare_fincase` 的 `test`，来源为自己的 Fork 和修改分支，填写说明并点击 **Create pull request**。
 
 已经有 Fork 的用户，可先在 GitHub 使用 **Sync fork** 同步上游更新，再开始新的修改。界面入口如果不同，也可按下方本地流程提交。
 
@@ -41,7 +53,7 @@ git clone https://github.com/YOUR_GITHUB_USERNAME/FtShare_fincase.git
 cd FtShare_fincase
 git remote add upstream https://github.com/FTShare-Lab/FtShare_fincase.git
 git fetch upstream
-git switch -c docs/improve-readme upstream/main
+git switch -c docs/improve-readme upstream/test
 ```
 
 这里 `origin` 指向自己的 Fork，用于推送；`upstream` 指向原仓库，用于同步。已有本地副本时，用 `git remote -v` 检查设置，不必重复添加 `upstream`。新任务使用新的分支名，例如 `fix/etf-tooltip`。
@@ -94,7 +106,7 @@ git push -u origin docs/improve-readme
 | 选项 | 选择 |
 |---|---|
 | Base repository，目标仓库 | `FTShare-Lab/FtShare_fincase` |
-| Base branch，目标分支 | `main` |
+| Base branch，目标分支 | `test` |
 | Head repository，来源仓库 | 自己的 Fork |
 | Compare branch，来源分支 | 本次修改的分支，例如 `docs/improve-readme` |
 
@@ -126,8 +138,8 @@ git push -u origin docs/improve-readme
 
 - 查看 PR 的检查结果和审核意见；外部贡献的 CI 如果等待维护者批准，由维护者处理，无需提供生产凭据。
 - 按意见修改后，继续提交并推送到**同一个来源分支**，原 PR 会自动更新，不必重复新建。
-- 上游有新修改时，先保存并提交自己的工作，再在当前贡献分支执行 `git fetch upstream` 和 `git merge upstream/main`；处理冲突、重新检查后推送到自己的 Fork。
-- 合并后可删除已合并分支，下一次从最新上游 `main` 创建新分支。
+- 上游有新修改时，先保存并提交自己的工作，再在当前贡献分支执行 `git fetch upstream` 和 `git merge upstream/test`；处理冲突、重新检查后推送到自己的 Fork。
+- 合并后可删除已合并分支，下一次从最新上游 `test` 创建新分支。
 
 ## 数据与安全边界
 
