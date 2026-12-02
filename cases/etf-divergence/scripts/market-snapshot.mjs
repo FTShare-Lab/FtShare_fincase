@@ -70,6 +70,9 @@ function assembleSnapshot({ universe, files, market, options, digest }) {
   }
   // The ChiNext index had the longest coverage in the supplied market archive.
   const calendar = [...indexMaps['399006.SZ'].keys()].sort();
+  const nextShareDay = options.nextShareDay;
+  if (nextShareDay && (!isDate(nextShareDay) || nextShareDay <= calendar.at(-1))) throw Error('Invalid next trading date for Shenzhen share attribution');
+  const shareCalendar = nextShareDay ? [...calendar,nextShareDay] : calendar;
   const x = calendar.slice(1);
   const daily = new Map();
   const startByFund = new Map();
@@ -81,7 +84,7 @@ function assembleSnapshot({ universe, files, market, options, digest }) {
     const quotedNav = uniqueByDate(regularNav, row => dateISO(row.nav_date), row => row.unit_nav, fund.symbol + ' NAV');
     const config = { symbol: fund.symbol, inception_date: fund.inception, listed_date: fund.listed_date };
     startByFund.set(fund.symbol, fundStartDate(config));
-    const rows = fundDaily(config, [...quotedShares.values()], [...quotedNav.values()], calendar);
+    const rows = fundDaily(config, [...quotedShares.values()], [...quotedNav.values()], shareCalendar);
     daily.set(fund.symbol, rows);
     return { code: fund.symbol, name: fund.name, family: familyByIndex[fund.track], track: fund.track_name,
       inception: fund.inception, aum_last: null, aum_date: null };
