@@ -21,7 +21,7 @@ v0.1.0采用后台采集、共享缓存和只读网页。部署者配置自己�
 | Node、Docker、Cloudflare、Mac | [部署指南](deployment.md) |
 | 后台采集、KV、定时归档及回退 | [云端配置](cloud-scheduled-update.md) |
 | 模拟数据CI、计算与缓存测试 | 仓库根目录 `.github/workflows/ci.yml`、案例目录 `tests/` |
-| 可选采集工作流 | `docs/examples/cloud-test-update.yml` |
+| 第三方自行托管用的可选示例 | `docs/examples/cloud-test-update.yml` |
 | 许可与贡献 | [MIT](../LICENSE)、[第三方声明](../THIRD_PARTY_NOTICES.md)、[贡献](../CONTRIBUTING.md) |
 
 公开文件由`scripts/lib/release.mjs`生成允许清单。运行数据、凭据、原始响应和部署记录保存在私有运行环境。本版延续公开仓库历史，ETF 案例目录为 `cases/etf`。

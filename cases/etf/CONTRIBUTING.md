@@ -21,7 +21,7 @@ npm run check:release
 - 修改计算版本时同步更新模型版本、数据校验与文档，为旧快照提供显式校验或迁移流程。
 - 保留 ECharts 的第三方许可证与 NOTICE。
 
-CI无需FtShare或云平台凭据。私有运行仓库另有需要Secrets的采集发布任务；公开仓库仅保留无Key CI，定时部署以模板形式交付，见[开源指南](docs/open-source-release.md)。
+公开仓库的 CI 使用测试样例。真实日频采集在本机运行，原始行情和凭据保存在本机受限目录。见[开源指南](docs/open-source-release.md)。
 
 ## 雷达与缓存改动
 

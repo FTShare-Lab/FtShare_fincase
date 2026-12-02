@@ -1,8 +1,8 @@
-# 云端采集、共享缓存与历史归档
+# 盘中共享缓存与本机日度归档
 
 项目目录为 `cases/etf`，下方命令在该目录执行。托管平台的项目根目录同样设为 `cases/etf`。
 
-这套方案将采集放在云端，网页只读缓存，电脑关机不影响已配置的任务。它包含盘中采集Worker、共享KV，以及运行在私有仓库的日度归档发布流程。
+盘中分钟行情由 Cloudflare Worker 统一采集并写入共享 KV。日频行情由本机定时任务采集和归档。网页读取已发布的数据。
 
 ## 更新周期
 
@@ -10,9 +10,9 @@
 |---|---|---|
 | 盘中后台 | 交易日09:30—11:30、13:00—15:02，每分钟 | 统一采集20只ETF与指数行情；收盘后多取两分钟 |
 | 网页轮询 | 盘中60秒，非交易时段300秒 | 读取已发布缓存并更新图表、雷达；新打开页面首轮60秒 |
-| 日度归档 | 每天08:00、12:30、18:00 | 采集近期重叠窗口、合并历史、校验、归档并发布 |
+| 日度归档 | 每天08:00、12:30、18:00 | 采集近期重叠窗口、合并历史、校验并写入本机归档 |
 
-日度GitHub定时任务可能延迟启动；实际归属日取决于份额和净值是否已可用。日度净申赎按独立归属日发布。页面选中时点回放时保留所选时点，点击“跟随最新快照”恢复最新观察。
+本机任务需要用户已登录、设备唤醒并联网。实际归属日取决于份额和净值是否已可用。日度净申赎按独立归属日发布。页面选中时点回放时保留所选时点，点击“跟随最新快照”恢复最新观察。
 
 ## 盘中采集与凭据
 
@@ -45,54 +45,10 @@ npx wrangler deploy --config config/intraday-worker.local.jsonc
 
 后台统一采集仍使用数据额度，KV和托管平台另有自身额度。KV传播具有延迟，以页面标注的实际行情时点为准。
 
-## 日度私有归档
+## 日度归档与恢复
 
-流程模板见 [`examples/cloud-test-update.yml`](examples/cloud-test-update.yml)。在私有运行仓库保留 `cases/etf` 目录结构，将该模板放到仓库根目录的 `.github/workflows/cloud-test-update.yml`。模板的运行目录、依赖缓存和附件路径已按此结构设置。真实归档存入私有运行仓库；公开源码仓库运行模拟数据CI，采集流程按模板配置。
+日频任务在本机读取 FtShare Key，校验日期、覆盖范围和分类合计，再保存压缩快照和 SHA-256 清单。恢复时先核对清单和数据结构，再构建本机预览。采集失败时保留最近一次通过校验的归档。收到内网导出后，记录接口或数据来源与交易日，原文件留在本机。
 
-配置以下Secrets和Variables：
+部署独立 ETF 看板时，可按 [Mac 配置](macmini.md) 导入获授权的快照并配置后台采集。官方案例的本机验收、公开源码合并和正式站发布分别进行。日频采集成功不会自动发布新页面。
 
-| 类型 | 名称 | 用途 |
-|---|---|---|
-| Secret | `FTSHARE_API_KEY` | 日度采集 |
-| Secret | `CLOUDFLARE_PAGES_TEST_TOKEN` | 对应账号的Pages发布权限，不需要DNS权限 |
-| Variable | `CLOUDFLARE_TEST_ACCOUNT_ID` | 自己的Cloudflare账号 |
-| Variable | `CLOUDFLARE_TEST_PROJECT` | 测试Pages项目；现有保护规则要求名称包含`test` |
-
-此模板仅发布到使用者自己的测试项目。正式域名由维护者在私有发布流程中单独管理。
-
-首次将有权使用的基线快照存入自己的私有仓库：
-
-```sh
-GITHUB_REPOSITORY=OWNER/PRIVATE_REPO \
-  FTSHARE_SEED_FILE=data/private/seed.json \
-  node scripts/cloud-update.mjs bootstrap
-```
-
-该管理员操作需在环境中提供`GH_TOKEN`或`GITHUB_TOKEN`；日常Actions使用任务自己的`GITHUB_TOKEN`，不保存个人登录Token。没有基线时先按[数据文档](data.md)采集或导入，取得兼容真实快照后再执行归档。
-
-## 采集、发布与回退
-
-1. 从私有Release读取最新完整快照，校验SHA256和结构。
-2. 采集最近14天重叠窗口，并保留兼容的完整旧历史；成员、分类或公式不兼容则停止覆盖。
-3. 校验日期、分类合计和公开区间完整性。启用雷达时还要求最新20只日度记录齐全、与篮子合计一致，并有60日完整历史分钟。
-4. 上传压缩数据，最后上传校验清单；实际重新下载、解压和验证，再构建。
-5. 测试项目先验证候选部署，再更新稳定测试站，失败回退旧部署。
-
-构建雷达需`ENABLE_RADAR=1`；模板两阶段均保留该开关，避免日度更新覆盖新栏目。日度采集复用已计算的20只逐基金结果写入`core_fund_daily`，不为雷达重复请求。
-
-原始响应缓存有效期一小时，Actions保存采集缓存供后续任务恢复。默认日度工具调用间隔1000ms；429由全采集器共同冷却，优先遵守Retry-After，明确配额耗尽不反复请求。
-
-## 状态与恢复
-
-首页和`/api/health`显示最近归档信息；`/api/live`显示采集时间、缓存状态和最后完整分钟。归档是新增版本，不覆盖旧附件。
-
-```sh
-CLOUD_ARCHIVE_ID=YYYYMMDDTHHMMSSZ-RUN-ATTEMPT \
-  node scripts/cloud-update.mjs restore
-DATA_MODE=live ENABLE_RADAR=1 \
-  FTSHARE_SEED_FILE=.local/cloud-update/seed.json npm run build:pages
-```
-
-先恢复到预览验证。恢复文件本身不更改正式域名。重新发布已有归档可在工作流输入`archive_id`，不会重新采集FtShare。
-
-[Pages部署](cloudflare-pages.md) · [雷达规则](radar-preview.md) · [实际验收记录](auto-refresh-acceptance-20261112.md)
+[Pages 部署](cloudflare-pages.md) · [雷达规则](radar-preview.md)

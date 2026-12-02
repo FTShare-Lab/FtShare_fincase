@@ -1,3 +1,5 @@
+# Optional self-hosting example for an operator-selected GitHub project.
+# The official daily collector and its archives run on the local machine.
 name: Update Cloudflare test data
 on:
   workflow_dispatch:

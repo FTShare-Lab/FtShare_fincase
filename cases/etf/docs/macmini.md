@@ -24,8 +24,6 @@ npm run mac:check
 npm run data:import -- /path/to/authorized-seed.json
 ```
 
-已有GitHub数据附件时，设置`FTSHARE_ARCHIVE_REPO=OWNER/REPO`与`FTSHARE_ARCHIVE_TAG=TAG`，运行`npm run data:bootstrap`，按SHA-256校验后导入。
-
 按`.env`内的`FTSHARE_API_KEY_FILE`准备受限Key文件，例如：
 
 ```sh
@@ -45,7 +43,7 @@ npm run mac:status
 
 安装器构建独立运行版本、生成当前登录用户的LaunchAgents，默认监听`127.0.0.1:8080`，探测健康状态。真实模式安装器要求本机具备采集配置；演示模式不要求Key。
 
-现有安装器包含网页服务与每六小时执行的日度刷新任务。云端日度方案按08:00／12:30／18:00运行；Mac盘中分钟采集按下一节单独配置。登录后才运行，机器应保持供电、联网和唤醒。
+现有安装器包含网页服务与每六小时执行的日度刷新任务。官方案例库的本机日频任务按08:00／12:30／18:00运行；Mac盘中分钟采集按下一节单独配置。登录后才运行，机器应保持供电、联网和唤醒。
 
 ## 盘中分钟采集
 

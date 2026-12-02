@@ -44,6 +44,6 @@ npx wrangler pages deploy dist/pages --project-name YOUR_PROJECT --branch main
 
 先用新项目提供的地址测试，保持旧正式站不变。测试通过后，在 Pages 项目中登记自定义子域名，再由域名管理员添加平台提供的 CNAME；不要只改 CNAME 而不登记域名。现有 Sites 绑定和正式解析在切换前保留。
 
-Pages不执行Mac的LaunchAgents定时任务。[云端更新与私有历史归档](cloud-scheduled-update.md)提供每天三次日度采集、每分钟盘中采集及共享缓存。访客只读缓存，不触发FtShare请求。
+Pages不执行Mac的LaunchAgents定时任务。[盘中采集与本机日度归档](cloud-scheduled-update.md)提供每天三次日度采集、每分钟盘中采集及共享缓存。访客只读缓存，不触发FtShare请求。
 
 参考：[Pages 自定义域名](https://developers.cloudflare.com/pages/configuration/custom-domains/)、[Advanced mode](https://developers.cloudflare.com/pages/functions/advanced-mode/)、[路由](https://developers.cloudflare.com/pages/functions/routing/)。
