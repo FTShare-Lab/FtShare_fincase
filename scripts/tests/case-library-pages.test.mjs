@@ -180,7 +180,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.doesNotMatch(contribution, /工作台|我的草稿|准备提交|复制 PR 模板|href="\/(?:create|workbench|preview)/);
   await assert.rejects(read('library/contribute.js'), { code: 'ENOENT' });
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
-  const caseRoutes = ['/etf/', '/vix/', '/cases/sector-flow/', '/cases/etf-example/'];
+  const caseRoutes = ['/etf/', '/vix/', '/cases/sector-flow/', '/cases/anchor-disagreement/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
     for (const href of linkPaths(html)) checkReferral(href, active);
@@ -208,7 +208,8 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.doesNotMatch(html, /class="ft-footer"/);
   }
   for (const [file, active] of [['index.html', '/etf/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
-    ['cases/sector-flow/index.html', '/cases/sector-flow/'], ['cases/etf-example/index.html', '/cases/etf-example/'],
+    ['cases/sector-flow/index.html', '/cases/sector-flow/'], ['cases/anchor-disagreement/index.html', '/cases/anchor-disagreement/'],
+    ['cases/etf-example/index.html', '/cases/etf-example/'],
     ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
   for (const file of ['etf/index.html', 'vix/index.html']) {
     const chartPage = await read(file);

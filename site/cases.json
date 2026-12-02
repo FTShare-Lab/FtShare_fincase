@@ -58,5 +58,4 @@
     "entry": "/cases/sector-flow/",
     "source": "cases/sector-flow/",
     "tags": ["板块", "资金流向"]
-  }
-]
+  }, {"id": "anchor-disagreement", "title": "主播观点分歧画板", "navTitle": "主播观点分歧", "description": "同一交易日里，不同主播在哪些板块给出相反方向，分歧是否集中当天主线。", "author": "Fersona 研究台", "data": "Fersona 研究台 /api/kol/summary · 数据日 2026-11-27", "dataKind": "test", "entry": "/cases/anchor-disagreement/", "source": "cases/anchor-disagreement/", "tags": ["主播观点", "分歧", "研究"]}]

@@ -58,6 +58,13 @@ async function stageSectorFlow(directory, cases, frontend) {
   await writeFile(join(output, 'index.html'), addSiteNavigation(html, 'sector-flow', cases, 'sector-flow'));
 }
 
+async function stageAnchor(directory, cases) {
+  const output = join(directory, 'cases/anchor-disagreement');
+  await mkdir(output, { recursive: true });
+  const html = await readFile(join(root, 'cases/anchor-disagreement/index.html'), 'utf8');
+  await writeFile(join(output, 'index.html'), addSiteNavigation(html, 'anchor-disagreement', cases, 'anchor-disagreement'));
+}
+
 export async function stageCaseLibraryPages(vixDirectory, {
   buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, basisSnapshot, basisUpdates = [], allowDemo = false
 } = {}) {
@@ -106,6 +113,7 @@ export async function stageCaseLibraryPages(vixDirectory, {
       writeFile(join(directory, 'etf/index.html'), etfPage),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       stageBasis(directory, cases, basis),
+      stageAnchor(directory, cases),
       stageSectorFlow(directory, cases, process.env.FTSHARE_SECTOR_FRONTEND),
       ...(divergence ? ['app.mjs', 'signal.mjs', 'study.mjs', 'charts.mjs', 'style.css'] : []).map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),

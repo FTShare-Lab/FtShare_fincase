@@ -15,6 +15,7 @@
 | **股指期货基差监测** | 四个股指的年化基差、期现点差与指数走势 | [在线体验](https://etf.jtxaionline.com/basis/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [源码与说明](cases/basis/) · 内测数据 · FtShare 数据接口即将上线，敬请期待 |
 | **宽基 ETF 份额背离信号** | 62 只 ETF 的日频净申赎、资金流全景与背离信号检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算说明](cases/etf-divergence/) |
 | **板块资金动向** | 沪深行业与概念板块的分钟净流入、成分股和交易日回放 | [在线体验](https://etf.jtxaionline.com/cases/sector-flow/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与运行说明](cases/sector-flow/) |
+| **主播观点分歧画板** | 同一交易日里主播们在板块上的分歧与共识（Fersona 研究台，单期冻结版） | [在线体验](https://etf.jtxaionline.com/cases/anchor-disagreement/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与口径说明](cases/anchor-disagreement/) |
 
 ## 盘中怎样读成交图
 
@@ -47,6 +48,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 - `cases/basis/` 存放股指期货基差看板与合成样例。
 - `cases/etf-divergence/` 存放宽基 ETF 份额背离看板及数据核验脚本。
 - `cases/sector-flow/` 提供板块看板的数据口径与接入说明。
+- `cases/anchor-disagreement/` 存放主播观点分歧画板的单期冻结页面与口径说明。
 - `cases/workbench/` 存放本地示例和 Agent API 实现。
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。
