@@ -82,3 +82,13 @@ test('Cloudflare cron names weekdays explicitly so Friday is not lost to its Sun
   for(const [date,allowed]of [['2026-11-13',true],['2026-11-16',true],['2026-11-14',false],['2026-11-15',false]])
     assert.equal(tradingMinute(Date.parse(date+'T10:00:00+08:00')),allowed,date);
 });
+
+test('post-session retries stop before touching the provider once all minutes are complete', async () => {
+  const noon = Date.parse(date+'T11:32:00+08:00');
+  const slots=['11:29','11:30','13:01'], value={date,slots,coverage:[20,20,0]};
+  const env={FTSHARE_CACHE:kv({'live:snapshot':JSON.stringify({value})})};
+  assert(tradingMinute(noon));
+  assert(tradingMinute(Date.parse(date+'T15:05:00+08:00')));
+  assert(!tradingMinute(Date.parse(date+'T11:50:00+08:00')));
+  assert.deepEqual(await collectMinute(env,{now:()=>noon,fetcher:()=>assert.fail('unexpected upstream read')}),{skipped:'session_complete'});
+});
