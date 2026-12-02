@@ -57,11 +57,8 @@ npx wrangler deploy --config config/intraday-worker.local.jsonc
 | Secret | `CLOUDFLARE_PAGES_TEST_TOKEN` | 对应账号的Pages发布权限，不需要DNS权限 |
 | Variable | `CLOUDFLARE_TEST_ACCOUNT_ID` | 自己的Cloudflare账号 |
 | Variable | `CLOUDFLARE_TEST_PROJECT` | 测试Pages项目；现有保护规则要求名称包含`test` |
-| Variable | `CLOUDFLARE_FORMAL_PROJECT` | 可选，正式Pages项目 |
-| Variable | `CLOUDFLARE_FORMAL_SOURCE_REF` | 可选，已验收源码的完整40位提交编号 |
-| Variable | `CLOUDFLARE_FORMAL_AUTO_PUBLISH` | 可选，正式发布开关，验收前保持关闭 |
 
-正式发布目标通过`CLOUDFLARE_FORMAL_PROJECT`设置；脚本核对目标名称、固定源码和`CLOUDFLARE_TEST_PROJECT`对应的测试归档。域名绑定在托管平台单独配置。
+此模板仅发布到使用者自己的测试项目。正式域名由维护者在私有发布流程中单独管理。
 
 首次将有权使用的基线快照存入自己的私有仓库：
 
@@ -80,7 +77,6 @@ GITHUB_REPOSITORY=OWNER/PRIVATE_REPO \
 3. 校验日期、分类合计和公开区间完整性。启用雷达时还要求最新20只日度记录齐全、与篮子合计一致，并有60日完整历史分钟。
 4. 上传压缩数据，最后上传校验清单；实际重新下载、解压和验证，再构建。
 5. 测试项目先验证候选部署，再更新稳定测试站，失败回退旧部署。
-6. 正式任务使用固定源码，恢复测试通过的同一归档并独立验证后发布；失败单独回退正式站。
 
 构建雷达需`ENABLE_RADAR=1`；模板两阶段均保留该开关，避免日度更新覆盖新栏目。日度采集复用已计算的20只逐基金结果写入`core_fund_daily`，不为雷达重复请求。
 
