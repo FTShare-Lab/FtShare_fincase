@@ -1,3 +1,4 @@
+// Optional GitHub Actions example for independent deployments. The official collector uses local archives.
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

@@ -32,7 +32,7 @@ export function checkCandidate(previous, next) {
   if (next.broad.dates.some((d, i) => d <= next.latest_flow_date && next.broad.total[i] === null)) throw new Error('Candidate contains incomplete published flow dates');
 }
 export function githubArchive({ repository, token, fetcher = fetch }) {
-  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token) throw new Error('Configure private repository and GitHub authorization');
+  if (!/^[\w.-]+\/[\w.-]+$/.test(repository || '') || !token) throw new Error('Configure the example archive destination and GitHub authorization');
   const root = '/repos/' + repository;
   let privateCheck;
   async function request(path, { method = 'GET', body, binary = false, upload = false, allow404 = false, type } = {}) {
@@ -48,7 +48,7 @@ export function githubArchive({ repository, token, fetcher = fetch }) {
   }
   return {
     async restore(id) {
-      privateCheck ||= request(root).then(repo => { if (!repo.private) throw new Error('Real archives require a private repository'); });
+      privateCheck ||= request(root).then(repo => { if (!repo.private) throw new Error('Public repositories cannot store live snapshots'); });
       await privateCheck;
       const releases = [];
       for (let page = 1; page <= 10; page++) {
@@ -78,7 +78,7 @@ export function githubArchive({ repository, token, fetcher = fetch }) {
       return { seed, manifest };
     },
     async save(packed, commit) {
-      privateCheck ||= request(root).then(repo => { if (!repo.private) throw new Error('Real archives require a private repository'); });
+      privateCheck ||= request(root).then(repo => { if (!repo.private) throw new Error('Public repositories cannot store live snapshots'); });
       await privateCheck;
       const tag = prefix + packed.manifest.collected_at.slice(0, 7);
       let release = await request(root + '/releases/tags/' + tag, { allow404: true });

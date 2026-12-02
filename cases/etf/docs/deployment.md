@@ -45,7 +45,7 @@ node --env-file-if-exists=.env scripts/collect-live.mjs --watch
 
 这个命令只负责交易时段分钟行情，不负责日度历史归档。部署验收时管理员可使用`--now`取一次当前缓存；网页没有对应更新入口。Key只需传给采集进程，正式网页进程可使用不含Key的独立环境配置。
 
-日度更新需另行调度`npm run collect`、重新构建并重启网页服务，或使用云端归档发布流程。`npm run data:refresh`使用受管理的版本目录，配合Mac安装器运行，不会直接替换普通`npm start`使用的`dist`。Node进程通过进程管理器长期运行；HTTPS可由同机Caddy或Nginx提供：
+日度更新需另行调度`npm run collect`、重新构建并重启网页服务，或使用本机归档流程。`npm run data:refresh`使用受管理的版本目录，配合Mac安装器运行，不会直接替换普通`npm start`使用的`dist`。Node进程通过进程管理器长期运行；HTTPS可由同机Caddy或Nginx提供：
 
 ```caddyfile
 etf.example.com {
@@ -99,7 +99,7 @@ npx wrangler login
 npm run deploy
 ```
 
-真实模式按 [云端更新指南](cloud-scheduled-update.md) 配置独立采集Worker和KV。把同一个KV以`FTSHARE_CACHE`绑定到**网页Worker**，网页只读缓存，不设置FtShare Key。采集Worker使用单独配置和Secret，不能把它与网页入口混为同一程序。
+真实模式按 [采集与归档指南](cloud-scheduled-update.md) 配置独立采集Worker和KV。把同一个KV以`FTSHARE_CACHE`绑定到**网页Worker**，网页只读缓存，不设置FtShare Key。采集Worker使用单独配置和Secret，不能把它与网页入口混为同一程序。
 
 Pages部署另见 [Pages指南](cloudflare-pages.md)。自定义域名在自己的托管项目与DNS服务中配置。
 

@@ -40,5 +40,5 @@ test('archive upload publishes manifest last and ignores incomplete uploads when
 });
 test('real snapshots cannot be uploaded to an accidentally public source repository', async () => {
   const api = githubArchive({ repository: 'test/public', token: 'synthetic-test-token', fetcher: async () => Response.json({ private: false }) });
-  await assert.rejects(api.save(packed()), /private repository/);
+  await assert.rejects(api.save(packed()), /Public repositories cannot store live snapshots/);
 });

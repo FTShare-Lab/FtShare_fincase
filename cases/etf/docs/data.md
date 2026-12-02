@@ -97,7 +97,7 @@ npm run collect -- --end 2026-11-09
 
 ## 接口与长期保存
 
-网页只读取已发布的历史及共享行情缓存，刷新网页不请求FtShare；接口对照见 [chart-interfaces.md](chart-interfaces.md)。[云端更新指南](cloud-scheduled-update.md)包含日度定时采集、私有历史归档和盘中每分钟采集。
+网页只读取已发布的历史及共享行情缓存，刷新网页不请求FtShare；接口对照见 [chart-interfaces.md](chart-interfaces.md)。[采集与归档指南](cloud-scheduled-update.md)包含日度定时采集、本机历史归档和盘中每分钟采集。
 
 Node独立部署可在另一个后台进程运行 `node --env-file-if-exists=.env scripts/collect-live.mjs --watch`；Web进程通过 `FTSHARE_LIVE_CACHE_FILE` 只读同一文件。后台进程需自己的Key，Web进程不读取Key。管理员可用 `--now` 在部署验收时取一次当前行情；网页没有对应更新接口。缓存缺失时显示等待，历史图表继续可用。
 

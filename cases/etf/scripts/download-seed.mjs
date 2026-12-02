@@ -29,6 +29,6 @@ try {
     console.log('Imported ' + seed.universe.length + ' ETFs; broad history starts ' + seed.broad.dates[0] + ', through ' + seed.latest_flow_date + '. Configure your collector for live updates.');
   }
 } catch (error) {
-  console.error(error.code || error.status ? 'Snapshot download failed; check gh authentication and private repository access, or use data:import.' : error.message);
+  console.error(error.code || error.status ? 'Snapshot download failed; check access to the selected release, or import an authorized local file with data:import.' : error.message);
   process.exitCode = 1;
 }
