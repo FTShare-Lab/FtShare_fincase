@@ -12,15 +12,15 @@ test('data bootstrap requires the deployer to select a repository before any dow
   const help = execFileSync(process.execPath, ['scripts/download-seed.mjs', '--help'], { cwd: root, env, encoding: 'utf8' });
   assert(help.includes('FTSHARE_ARCHIVE_REPO')); assert(help.includes('FTSHARE_ARCHIVE_TAG'));
 });
-test('public package keeps CI and the collector template with generic deployment targets', async () => {
+test('public package keeps CI and the collector template with a preview-only deployment target', async () => {
   const files = await auditRelease(root);
   assert(files.includes('.github/workflows/ci.yml'));
   assert(!files.includes('.github/workflows/cloud-test-update.yml'));
   assert(!files.some(f => f.startsWith('docs/domain-migration-')));
   assert(files.includes('docs/examples/cloud-test-update.yml'));
   const template = await readFile(new URL('../docs/examples/cloud-test-update.yml', import.meta.url), 'utf8');
-  assert(template.includes('CLOUDFLARE_FORMAL_PROJECT:'));
-  assert(template.includes('CLOUDFLARE_TEST_PROJECT:'));
+  assert.doesNotMatch(template, /CLOUDFLARE_FORMAL_|publish-formal:|CLOUD_PUBLISH_TARGET:\s*formal/);
+  assert(template.includes('CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_TEST_PROJECT }}'));
   const ignore = await readFile(new URL('../.gitignore', import.meta.url), 'utf8');
   assert(ignore.includes('config/intraday-worker.local.jsonc'));
 });

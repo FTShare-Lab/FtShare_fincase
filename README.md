@@ -83,7 +83,7 @@ FTSHARE_LOCAL_DEMO=0 node scripts/stage-case-library-pages.mjs --vix "$VIX_STAGE
 
 维护者日常改动统一提交到 [test 分支](https://github.com/FTShare-Lab/FtShare_fincase/tree/test)，推送后自动运行检查。准备发布时，从 `test` 向 `main` 提交 PR，检查通过后以合并提交（Create a merge commit）合入，再将 `test` 快进到 `main`，继续复用。
 
-`main` 保存正式版源码。网站发布流程选定其中一个提交，配合已核验的数据归档，在测试站通过验收后将同一版本发布到正式站。行情日期和覆盖范围以各看板标注为准。
+`main` 保存正式版源码。合并 PR 后，新页面和代码仍需在测试站验收。维护者单独批准该预览版本后，正式站才采用它。日常行情更新沿用已批准版本。行情日期和覆盖范围以各看板标注为准。
 
 ## 参与贡献
 
