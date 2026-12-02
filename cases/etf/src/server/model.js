@@ -70,9 +70,17 @@ export function aggregateFunds(funds, raw, calendar) {
   return {dates,basket,broad:{dates,cats:CATEGORIES,colors:COLORS,series:Object.fromEntries(CATEGORIES.map(c=>[c,group[c].values])),coverage:Object.fromEntries(CATEGORIES.map(c=>[c,{valid:group[c].valid,expected:group[c].expected}])),total,issues}};
 }
 export function aggregateMinute(rows, symbols, date) {
-  const by=new Map(symbols.map(s=>[s,new Map()]));
-  for(const r of rows){if(chinaDate(r.ts_millis)!==date||!by.has(r.symbol))continue;by.get(r.symbol).set(chinaTime(r.ts_millis),r);}
-  return {date,slots:SLOTS,bars:SLOTS.map(t=>{let sum=0;for(const s of symbols){const r=by.get(s).get(t);if(!r||!finite(r.turnover))return null;sum+=Number(r.turnover);}return sum/1e8;}),coverage:SLOTS.map(t=>symbols.filter(s=>by.get(s).has(t)).length)};
+  const by = new Map(symbols.map(symbol => [symbol, new Map()]));
+  for (const row of rows) {
+    if (!by.has(row.symbol) || chinaDate(row.ts_millis) !== date) continue;
+    if (!finite(row.turnover) || Number(row.turnover) < 0) continue;
+    by.get(row.symbol).set(chinaTime(row.ts_millis), Number(row.turnover));
+  }
+  const coverage = SLOTS.map(time => symbols.filter(symbol => by.get(symbol).has(time)).length);
+  const bars = SLOTS.map((time, i) => coverage[i] === symbols.length
+    ? symbols.reduce((sum, symbol) => sum + by.get(symbol).get(time), 0) / 1e8
+    : null);
+  return { date, slots: SLOTS, bars, coverage };
 }
 export function cumulative(bars) { return strictCumulative(bars); }
 export async function mapLimit(items, max, fn) {const out=new Array(items.length);let next=0;await Promise.all(Array.from({length:Math.min(max,items.length)},async()=>{while(next<items.length){let i=next++;out[i]=await fn(items[i],i);}}));return out;}
