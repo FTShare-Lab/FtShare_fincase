@@ -19,6 +19,7 @@ async function start() {
   document.getElementById('coverage-status').textContent = R.source.reportedStart + ' 起，' + R.source.completeDays +
     ' / ' + R.source.observedDays + ' 个交易日的篮子净申赎完整，缺失日留空。';
   renderMarket(R);
+  document.getElementById('signal-pcf-source').hidden = !R.source.tools?.includes('ft_v1_etf_pcf_etf_pcf_download');
   document.getElementById('signal-calendar-source').hidden = !R.source.tools?.includes('ft_v1_time_trading_calendar');
   document.getElementById('signal-sources').hidden = false;
   document.getElementById('market-state').hidden = true;

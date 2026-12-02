@@ -22,6 +22,7 @@ const optionalReal = value => value === null || isValue(value);
 const fundSymbol = value => /^[0-9]{6}\.(SH|SZ)$/.test(value);
 const sum = values => values.reduce((total, value) => total + value, 0);
 const dayClose = row => chinaDate(Number(row.ts_millis));
+const pcfTools = ['ft_v2_etf_pre_single', 'ft_v1_etf_pcf_etf_pcf_download'];
 const toolNames = ['ft_v2_etf_share', 'ft_v2_etf_net_value', 'ft_v1_index_candlesticks'];
 
 function uniqueByDate(rows, key, value, label) {
@@ -134,6 +135,8 @@ function assembleSnapshot({ universe, files, market, options, digest }) {
     reportedStart: x[0], marketDate, flowDate, fundCount: meta.length,
     completeDays: complete.length, observedDays: x.length
   };
+  if (Object.values(files).some(({navs}) => navs.some(r => r.filename && /^[a-f0-9]{64}$/.test(r.sha256) &&
+      r.source === 'FtShare ft_v2_etf_pre_single + ft_v1_etf_pcf_etf_pcf_download'))) source.tools = [...toolNames, ...pcfTools];
   if (options.retrievedAt) source.retrievedAt = options.retrievedAt;
   if (options.refreshWindow) source.refreshWindow = options.refreshWindow;
   function describe(i) {
@@ -216,6 +219,7 @@ export function validateMarketSnapshot(snapshot) {
     provenance.retrievedAt = new Date(source.retrievedAt).toISOString();
     provenance.refreshWindow = { start, end };
     provenance.tools = [...toolNames, 'ft_v1_time_trading_calendar'];
+    if (pcfTools.every(tool => source.tools?.includes(tool))) provenance.tools.push(...pcfTools);
   }
   return {
     schema, source: provenance,
