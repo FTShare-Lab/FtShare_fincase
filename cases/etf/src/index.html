@@ -246,9 +246,9 @@
           <div class="source-item"><dt>确认申购、赎回业务起始日</dt><dd><code>ft_v2_announcements_etf_announcements</code><span>ETF历史公告 · 上市前募集份额仅在公告确认上市前未开放日常申赎时作首日基准</span></dd></div>
           <div class="source-item"><dt>核对申赎开放日公告正文</dt><dd><code>ft_v2_announcements_etf_announcement_download</code><span>ETF公告原文下载 · 11份公告原文，验证结果随数据版本保存</span></dd></div>
           <div class="source-item"><dt>交叉核实4个份额折算事件</dt><dd><code>ft_v1_etf_adjust_factor</code><span>ETF复权因子 · adj_factor、ex_adj_factor；计算采用归属日NAV的adjustment_factor，分红不按折算处理</span></dd></div>
-          <div class="source-item"><dt>补159821、515190的2026-10-29单位净值</dt><dd><code>ft_v2_etf_pre_single</code><span>ETF盘前数据 · 次一交易日2026-10-30的nav；经PCF PreTradingDay核实归属日期</span></dd></div>
+          <div class="source-item"><dt>补齐已核验的 ETF 原始单位净值</dt><dd><code>ft_v2_etf_pre_single</code><span>取下一交易日盘前单位净值，与原始申赎清单核对。</span></dd></div>
           <div class="source-item"><dt>查找次一交易日的原始PCF文件</dt><dd><code>ft_v2_etf_pcf_etf_pcfs</code><span>ETF申赎清单文件列表 · date=20261030</span></dd></div>
-          <div class="source-item"><dt>交叉核实补充净值与归属日期</dt><dd><code>ft_v1_etf_pcf_etf_pcf_download</code><span>ETF原始PCF下载 · PreTradingDay=20261029；NAV=0.9516 / 1.3627</span></dd></div>
+          <div class="source-item"><dt>交叉核实补充净值与归属日期</dt><dd><code>ft_v1_etf_pcf_etf_pcf_download</code><span>按基金代码、交易日、净值归属日和单位净值逐项核验。</span></dd></div>
 
           <div class="source-item"><dt>20个历史份额合并、折算及拆分事件</dt><dd><code>ft_v1_etf_adjust_factor</code><span>按公告精确比例校正份额，使用FtShare净值因子交叉核对；不把分红计入份额折算</span></dd></div>
           <div class="source-item"><dt>补159571的2025-09-11单位净值</dt><dd><code>ft_v2_etf_pre_single</code> / <code>ft_v1_etf_pcf_etf_pcf_download</code><span>次日2025-09-12申赎清单：PreTradingDay=20250911、NAV=1.4599</span></dd></div>
@@ -274,9 +274,9 @@
           <div class="source-item"><dt>确认申购、赎回业务起始日</dt><dd><code>ft_v2_announcements_etf_announcements</code><span>ETF历史公告 · 上市前募集份额仅在公告确认上市前未开放日常申赎时作首日基准</span></dd></div>
           <div class="source-item"><dt>核对申赎开放日公告正文</dt><dd><code>ft_v2_announcements_etf_announcement_download</code><span>ETF公告原文下载 · 11份公告原文，验证结果随数据版本保存</span></dd></div>
           <div class="source-item"><dt>交叉核实4个份额折算事件</dt><dd><code>ft_v1_etf_adjust_factor</code><span>ETF复权因子 · adj_factor、ex_adj_factor；计算采用归属日NAV的adjustment_factor，分红不按折算处理</span></dd></div>
-          <div class="source-item"><dt>补159821、515190的2026-10-29单位净值</dt><dd><code>ft_v2_etf_pre_single</code><span>ETF盘前数据 · 次一交易日2026-10-30的nav；经PCF PreTradingDay核实归属日期</span></dd></div>
+          <div class="source-item"><dt>补齐已核验的 ETF 原始单位净值</dt><dd><code>ft_v2_etf_pre_single</code><span>取下一交易日盘前单位净值，与原始申赎清单核对。</span></dd></div>
           <div class="source-item"><dt>查找次一交易日的原始PCF文件</dt><dd><code>ft_v2_etf_pcf_etf_pcfs</code><span>ETF申赎清单文件列表 · date=20261030</span></dd></div>
-          <div class="source-item"><dt>交叉核实补充净值与归属日期</dt><dd><code>ft_v1_etf_pcf_etf_pcf_download</code><span>ETF原始PCF下载 · PreTradingDay=20261029；NAV=0.9516 / 1.3627</span></dd></div>
+          <div class="source-item"><dt>交叉核实补充净值与归属日期</dt><dd><code>ft_v1_etf_pcf_etf_pcf_download</code><span>按基金代码、交易日、净值归属日和单位净值逐项核验。</span></dd></div>
 
         </dl><p>分类表与宽基图使用相同的份额、折算和净值补充规则；展示所选区间最近22个交易日。 份额与净值按交易日期对齐，净申赎金额按统一口径估算。</p></div>
       </details>
