@@ -1,4 +1,4 @@
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { copyFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -158,6 +158,16 @@ export async function buildCaseLibrary(output, {
       : await readFile(join(root, 'site/previews', item.id + '.jpg')))),
     ...community.map(item => writeCommunityCase(output, catalogEntries.get(item.id), item.board, cases))
   ]);
+  const berkshire = cases.find(item => item.id === 'berkshire-13f');
+  if (berkshire) {
+    const source = join(root, 'cases/berkshire-13f/frontend');
+    const target = join(output, berkshire.entry);
+    await mkdir(target, { recursive: true });
+    const html = await readFile(join(source, 'index.html'), 'utf8');
+    await writeFile(join(target, 'index.html'), addSiteNavigation(html, berkshire.id, cases, berkshire.id));
+    await Promise.all(['case.js', 'holdings-map.css'].map(name =>
+      copyFile(join(source, name), join(target, name))));
+  }
   return cases;
 }
 

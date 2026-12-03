@@ -50,6 +50,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           import { createEngine } from ${JSON.stringify(join(root, 'src/engine.js'))};
           import { createRequestHandler } from ${JSON.stringify(join(root, 'src/http.js'))};
           import { limitPresentation } from ${JSON.stringify(fileURLToPath(new URL('./lib/presentation-access.mjs', import.meta.url)))};
+          import { berkshireDisplay } from ${JSON.stringify(fileURLToPath(new URL('./lib/berkshire-display.mjs', import.meta.url)))};
           import { sectorDisplay } from ${JSON.stringify(fileURLToPath(new URL('./lib/sector-display.mjs', import.meta.url)))};
           const divergenceChart = ${JSON.stringify(JSON.stringify(divergence))};
           const assets = new Map(${JSON.stringify(assets)});
@@ -65,6 +66,12 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
             async fetch(request, env, context) {
               const path = new URL(request.url).pathname;
               if (retiredPages.has(path)) return Response.redirect(new URL('/contribute/', request.url), 302);
+              if (path.startsWith('/api/berkshire-13f/')) return berkshireDisplay(request, env);
+              if (path.startsWith('/cases/berkshire-13f/')) {
+                const asset = path.slice('/cases/berkshire-13f/'.length);
+                if (['', 'index.html', 'case.js', 'holdings-map.css'].includes(asset)) return env.ASSETS.fetch(request);
+                return new Response(null, {status:404, headers:{'cache-control':'no-store'}});
+              }
               const limited = limitPresentation(request, path);
               if (limited) return limited;
               if (path.startsWith('/api/sector-flow/')) return sectorDisplay(request, env.FTSHARE_CACHE);
@@ -118,7 +125,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     const pagesRoutes = join(directory, '_routes.json');
     const config = JSON.parse(await readFile(pagesRoutes, 'utf8'));
     config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
-    config.include.push(...retiredData);
+    config.include.push(...retiredData, '/cases/berkshire-13f/*');
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {
     await rm(scratch, { recursive: true, force: true });

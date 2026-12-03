@@ -70,6 +70,27 @@
       },
       "url": "https://etf.jtxaionline.com/vix/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem",
       "homepage": "https://etf.jtxaionline.com/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem"
+    },
+    {
+      "id": "ftshare.berkshire-13f",
+      "kind": "web",
+      "category": "market",
+      "order": 30,
+      "title": {
+        "zh": "巴菲特持仓跟踪",
+        "en": "Berkshire Hathaway holdings"
+      },
+      "summary": {
+        "zh": "回看季度持仓与调仓，对比申报股票组合与伯克希尔 B 股的收益。",
+        "en": "Explore quarterly holdings and compare the disclosed portfolio with Berkshire Class B shares."
+      },
+      "details": {
+        "zh": "用 13F 季报观察重仓股和集中度的变化。持仓与行情均为内网数据，FtShare 数据接口待上线。",
+        "en": "Track changes in major holdings and concentration across 13F filings. The public FtShare data interface is pending."
+      },
+      "cover": "./site/previews/berkshire-13f.jpg",
+      "url": "https://etf.jtxaionline.com/cases/berkshire-13f/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem",
+      "homepage": "https://etf.jtxaionline.com/cases/berkshire-13f/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem"
     }
   ]
 }
