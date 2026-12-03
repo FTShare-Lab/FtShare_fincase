@@ -120,6 +120,11 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.deepEqual(rendered.config, example.config);
   assert.ok(rendered.charts.some(chart => chart.data.series.length));
   await assert.rejects(read('cases/etf-example/unpublished.js'), { code: 'ENOENT' });
+  assert.deepEqual((await readdir(join(directory, 'cases/berkshire-13f'))).sort(),
+    ['case.js', 'holdings-map.css', 'index.html']);
+  const berkshirePage = await read('cases/berkshire-13f/index.html');
+  assert.match(berkshirePage, /内网数据，FtShare 数据接口待上线/);
+  assert.doesNotMatch(berkshirePage, /dashboard-data|type="application\/json"|data:image\/png;base64/);
   const basis = await read('basis/index.html');
   assert.match(basis, /暂无基差快照/);
   assert.deepEqual(await readdir(join(directory, 'basis')), ['index.html']);
@@ -180,7 +185,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.doesNotMatch(contribution, /工作台|我的草稿|准备提交|复制 PR 模板|href="\/(?:create|workbench|preview)/);
   await assert.rejects(read('library/contribute.js'), { code: 'ENOENT' });
   assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
-  const caseRoutes = ['/etf/', '/vix/', '/cases/sector-flow/', '/cases/etf-example/'];
+  const caseRoutes = ['/etf/', '/vix/', '/cases/sector-flow/', '/cases/berkshire-13f/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
     for (const href of linkPaths(html)) checkReferral(href, active);
@@ -208,7 +213,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.doesNotMatch(html, /class="ft-footer"/);
   }
   for (const [file, active] of [['index.html', '/etf/'], ['etf/index.html', '/etf/'], ['vix/index.html', '/vix/'],
-    ['cases/sector-flow/index.html', '/cases/sector-flow/'], ['cases/etf-example/index.html', '/cases/etf-example/'],
+    ['cases/berkshire-13f/index.html', '/cases/berkshire-13f/'], ['cases/sector-flow/index.html', '/cases/sector-flow/'], ['cases/etf-example/index.html', '/cases/etf-example/'],
     ['contribute/index.html', '/contribute/']]) checkNavigation(await read(file), active);
   for (const file of ['etf/index.html', 'vix/index.html']) {
     const chartPage = await read(file);
@@ -317,4 +322,38 @@ test('sector and divergence chart reads share the burst guard and never initiate
   assert.equal((await sectorDisplay(req, undefined)).status, 503);
   const write = new Request(req.url, {method:'POST'});
   assert.equal((await sectorDisplay(write, undefined)).status, 405);
+});
+
+
+test('Berkshire permits bounded same-origin views and fails closed without authorized storage', async () => {
+  const { berkshireDisplay } = await import('../lib/berkshire-display.mjs');
+  const origin = 'https://example.org';
+  const base = origin + '/api/berkshire-13f/';
+  const quarter = new Date().getUTCFullYear() + 'Q1';
+  const same = { 'sec-fetch-site': 'same-origin' };
+  const read = (path, headers = same, env = {}) => berkshireDisplay(new Request(base + path, { headers }), env);
+  assert.equal((await read('calendar', {})).status, 403);
+  assert.equal((await read('calendar', { ...same, 'sec-fetch-mode': 'navigate' })).status, 403);
+  assert.equal((await read('calendar', { ...same, origin: 'https://example.net' })).status, 403);
+  assert.equal((await read('quarter/' + quarter + '?range=all')).status, 404);
+  assert.equal((await read('export')).status, 404);
+  assert.equal((await read('positions/' + quarter + '/100')).status, 404);
+  assert.equal((await read('calendar')).status, 503);
+  assert.equal((await berkshireDisplay(new Request(base + 'calendar', { method: 'POST' }))).status, 405);
+  const path = 'positions/' + quarter + '/1';
+  const env = { BERKSHIRE_VIEW_PREFIX: 'test:', FTSHARE_CACHE: { async get(key) {
+    assert.equal(key, 'test:' + path);
+    return JSON.stringify({ page: 1, pages: 1, rows: [], unpublished: true });
+  }}};
+  const result = await read(path, same, env);
+  assert.deepEqual(await result.json(), { page: 1, pages: 1, rows: [] });
+  assert.match(result.headers.get('cache-control'), /no-store/);
+  env.FTSHARE_CACHE.get = async () => JSON.stringify({ page: 1, pages: 1, rows: Array(9).fill([]) });
+  assert.equal((await read(path, same, env)).status, 503);
+  for (let page = 1; page <= 16; page++) {
+    assert.notEqual((await read('positions/' + quarter + '/' + page)).status, 429);
+  }
+  const limited = await read('positions/' + quarter + '/17');
+  assert.equal(limited.status, 429);
+  assert.ok(Number(limited.headers.get('retry-after')) > 0);
 });

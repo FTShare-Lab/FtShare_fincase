@@ -11,6 +11,7 @@ const themeButton = `<button class="ft-theme-button" type="button" data-ft-theme
 const chartDirectories = {
   etf: /<nav class="chart-directory"[\s\S]*?<\/nav>/,
   vix: /<nav id="vixNav"[\s\S]*?<\/nav>/,
+  'berkshire-13f': /<nav class="berkshire-chapters"[\s\S]*?<\/nav>/,
   basis: /<nav class="basis-page-links"[\s\S]*?<\/nav>/
 };
 const characters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };

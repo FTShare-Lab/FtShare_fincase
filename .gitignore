@@ -22,3 +22,31 @@ config/intraday-worker.local.jsonc
 # Keep the VIX source outside the public case.
 cases/vix/**
 !cases/vix/README.md
+
+# Raw inputs, database exports and release archives stay outside version control.
+*.csv
+*.tsv
+*.jsonl
+*.ndjson
+*.parquet
+*.feather
+*.arrow
+*.xlsx
+*.xls
+*.sqlite
+*.sqlite3
+*.duckdb
+*.db
+*.zip
+*.tgz
+*.tar
+*.tar.gz
+*.7z
+
+# Only the reviewed interface belongs in the public Berkshire case.
+cases/berkshire-13f/**
+!cases/berkshire-13f/README.md
+!cases/berkshire-13f/frontend/
+!cases/berkshire-13f/frontend/case.js
+!cases/berkshire-13f/frontend/holdings-map.css
+!cases/berkshire-13f/frontend/index.html
