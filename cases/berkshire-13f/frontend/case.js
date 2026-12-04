@@ -77,8 +77,7 @@ function mountEventTimeline(quarters, records) {
   const rail = byId('hm-marks'), panel = byId('hm-event-popup'), slider = byId('hm-slider');
   const dates = new Map(quarters.map((q, i) => [q, i]));
   const grouped = new Map(), markers = new Map(), pins = [];
-  const known = new Map([['美联储加息','美联储加息'],['中美贸易战','中美贸易战'],['新冠大流行','新冠疫情'],['俄乌战争','俄乌战争']]);
-  const used = new Set();
+
   let shown = -1, selectedMark = null, dismissed = false;
   let pending = -1, dwell, leave, touching = null;
 
@@ -147,35 +146,62 @@ function mountEventTimeline(quarters, records) {
     leave = setTimeout(() => { if (!panel.matches(':hover,:focus-within')) hide(); }, 320);
   }
   for (const [i, items] of [...grouped].sort((a,b) => a[0]-b[0])) {
-    const short = items.map(r => r[5] || known.get(r[1])).find(name => name && !used.has(name));
+    const featured = items.find(record => record[5]);
+    const short = featured ? featured[5] : items[0][1];
     const dot = el('i', null, 'event-dot');
     dot.style.left = (i + .5) / quarters.length * 100 + '%'; dot.setAttribute('aria-hidden','true');
     markers.set(i,dot); rail.append(dot);
-    const hit = button(short || '', () => inspect(i,true), short ? 'event-pin' : 'event-hit');
+    const hit = button(short, () => inspect(i,true), 'event-pin');
     hit.dataset.column = i;
     hit.setAttribute('aria-label', quarters[i] + '，' + items.map(r=>r[1]).join('、'));
     hit.setAttribute('aria-controls',panel.id);
     hit.onfocus = () => { dismissed = false; show(i); };
     rail.append(hit);
-    if (short) {
-      used.add(short); dot.classList.add('pinned');
-      const stem = el('i',null,'event-stem'); stem.style.left = dot.style.left;
-      stem.setAttribute('aria-hidden','true'); rail.append(stem); pins.push({i,hit,stem});
-    } else hit.style.left = dot.style.left;
+    const stem = el('i', null, 'event-stem');
+    stem.style.left = dot.style.left;
+    stem.setAttribute('aria-hidden','true');
+    rail.append(stem);
+    pins.push({hit, dot, stem, featured: Boolean(featured)});
+
   }
   rail.parentElement.hidden = !grouped.size;
   function layout() {
     const width = rail.clientWidth; if (!width) return;
-    const ends = [];
-    for (const {i,hit,stem} of pins) {
-      const w = hit.offsetWidth;
-      const x = Math.max(0, Math.min((i+.5)/quarters.length*width-w/2, width-w));
-      let lane = ends.findIndex(end => end+5 <= x);
-      if (lane < 0) lane = ends.length;
-      ends[lane] = x+w; hit.style.left = x+'px';
-      for (const element of [hit,stem]) element.style.setProperty('--lane',lane);
+    const lanes = [[], []];
+    let preferred = 0;
+    for (const pin of pins) pin.hit.className = 'event-pin';
+    const candidates = pins.map(pin => ({...pin, width: pin.hit.offsetWidth}));
+    candidates.sort((a,b) => Number(b.featured) - Number(a.featured));
+    for (const {hit, dot, stem, width: labelWidth} of candidates) {
+      const center = parseFloat(dot.style.left) * width / 100;
+      let left = 0;
+      const lane = [preferred, 1 - preferred].find(row => {
+        let start = 0;
+        for (const box of [...lanes[row], {left: width + 6}]) {
+          // Keep the stem inside its label even when a nearby label shifts it sideways.
+          const min = Math.max(start, center - labelWidth + 2);
+          const max = Math.min(box.left - 6 - labelWidth, center - 2);
+          if (min <= max) {
+            left = Math.max(min, Math.min(center - labelWidth / 2, max));
+            return true;
+          }
+          start = box.right + 6;
+        }
+        return false;
+      });
+      const visible = lane !== undefined && labelWidth <= width;
+      hit.className = visible ? 'event-pin' : 'event-hit';
+      hit.style.left = visible ? left + 'px' : dot.style.left;
+      hit.classList.toggle('below-axis', visible && lane === 1);
+      dot.classList.toggle('pinned', visible);
+      stem.classList.toggle('below-axis', visible && lane === 1);
+      stem.hidden = !visible;
+      if (visible) {
+        lanes[lane].push({left, right:left + labelWidth});
+        lanes[lane].sort((a,b) => a.left - b.left);
+        preferred = 1 - lane;
+      }
     }
-    rail.style.setProperty('--extra-lanes', Math.max(0, ends.length - 1));
     let edge = -32;
     for (const year of byId('hm-axis').children) {
       const start = (parseInt(year.style.gridColumnStart,10)-1) / quarters.length * width;
@@ -411,7 +437,7 @@ byId('hm-play').onclick=()=>{
   playing=true;label('hm-play','Ⅱ 暂停');byId('hm-play').setAttribute('aria-pressed','true');
   selectQuarter(index>=calendar.quarters.length-1?0:index);
 };
-byId('hm-speed').onclick=()=>{speed=({1:2,2:0.5,0.5:1})[speed];label('hm-speed','倍速 '+speed+'×');};
+byId('hm-speed').onclick=()=>{speed=({1:2,2:4,4:0.5,0.5:1})[speed];label('hm-speed','倍速 '+speed+'×');};
 for(const id of ['hm-prev','prev-quarter'])byId(id).onclick=()=>go(index-1);
 for(const id of ['hm-next','next-quarter'])byId(id).onclick=()=>go(index+1);
 byId('quarter-select').onchange=e=>go(calendar.quarters.indexOf(e.target.value));
