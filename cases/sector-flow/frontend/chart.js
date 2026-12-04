@@ -1,7 +1,7 @@
 'use strict';
 let DATA=null, BOARDS=[], N=0, endMinute=0, ranks=[], splines=[], extent=[];
 const $ = id => document.getElementById(id);
-const RED='#C93B31', BLUE='#2F7BB8', INK='#202323', MUTED='#626967', RULE='#dfe3dc';
+const RED='var(--red)', BLUE='var(--blue)', INK='var(--ink)', MUTED='var(--muted)', RULE='var(--rule)';
 const SANS='Inter, -apple-system, BlinkMacSystemFont, PingFang SC, Microsoft YaHei, sans-serif';
 const MONO='Menlo, Consolas, Liberation Mono, PingFang SC, Microsoft YaHei, monospace';
 const svg=$('poster'), NS='http://www.w3.org/2000/svg', CENTS_PER_100M_YUAN=1e10;
@@ -15,7 +15,7 @@ function clock(minute){
  return String(Math.floor(wall/60)).padStart(2,'0')+':'+String(wall%60).padStart(2,'0');
 }
 const phaseName=i=>i===241?'15:30 核定':clock(i);
-const tone=v=>v>0?RED:v<0?BLUE:'#787e78';
+const tone=v=>v>0?RED:v<0?BLUE:'var(--muted)';
 const colorClass=v=>v>0?'pos':v<0?'neg':'neutral';
 function sample(id,i){const b=BOARDS[id];const v=i===241?b.settled:b.v[i];return v==null?NaN:v/CENTS_PER_100M_YUAN}
 function svgEl(parent,name,attrs={},value){
@@ -125,7 +125,7 @@ function buildScene(){
  ramp('warmField',[[0,RED,.063],[1,RED,.014]]);ramp('coolField',[[0,BLUE,.017],[1,BLUE,.081]]);
  const clip=svgEl(defs,'clipPath',{id:'plotBox'});svgEl(clip,'rect',{x:left-2,y:top-1,width:right-left+4,height:bottom-top+2});
  const reveal=svgEl(defs,'clipPath',{id:'reveal'});const revealRect=svgEl(reveal,'rect',{x:left-2,y:top-2,width:2,height:bottom-top+4});
- svgEl(svg,'rect',{width:W,height:H,fill:'#fff'});
+ svgEl(svg,'rect',{width:W,height:H,fill:'var(--paper)'});
  const center=W/2,tagY=compact?21:23;
  line(svg,center-66,tagY-3,center-46,tagY-3,{stroke:RED,'stroke-width':.8});
  line(svg,center+46,tagY-3,center+66,tagY-3,{stroke:RED,'stroke-width':.8});
@@ -135,11 +135,11 @@ function buildScene(){
  txt(svg,margin+1.3,titleY+2.5,'板块资金动向',{'font-size':titleSize,'font-weight':950,'letter-spacing':-.8,fill:'#454638',opacity:.22,stroke:'#454638','stroke-width':2.6,'stroke-linejoin':'round'});
  txt(svg,margin,titleY,'板块资金动向',{'font-size':titleSize,'font-weight':950,'letter-spacing':-.8,fill:'#FFE033',stroke:'#181b18','stroke-width':compact?3.5:4.3,'stroke-linejoin':'round','paint-order':'stroke fill'});
  const cw=compact?104:133,cx=W-margin-cw,cy=compact?37:38,ch=compact?29:32;
- svgEl(svg,'rect',{x:cx,y:cy,width:cw,height:ch,rx:7,fill:'#f0f1ee',stroke:'#d9dcd6'});
+ svgEl(svg,'rect',{x:cx,y:cy,width:cw,height:ch,rx:7,fill:'var(--soft)',stroke:'var(--rule)'});
  const clockNode=txt(svg,cx+cw/2,cy+ch*.67,'',{'text-anchor':'middle','font-family':MONO,'font-size':compact?13.5:16,'font-weight':650,id:'chartClock'});
  ['主力净流入','主力净流出'].forEach((v,i)=>{
   const y=cy+ch+17+i*16,x=cx+cw-72;
-  svgEl(svg,'circle',{cx:x,cy:y-3.6,r:3.7,fill:i?BLUE:RED});txt(svg,x+10,y,v,{'font-size':11.5,fill:'#535b54'});
+  svgEl(svg,'circle',{cx:x,cy:y-3.6,r:3.7,fill:i?BLUE:RED});txt(svg,x+10,y,v,{'font-size':11.5,fill:'var(--muted)'});
  });
  const metaY=compact?127:132;
  txt(svg,margin,metaY,'沪深 A 股   /   '+N+' 个板块',{'font-size':compact?10.5:11.5,fill:MUTED});
@@ -153,12 +153,12 @@ function buildScene(){
  const previewGroup=svgEl(plot,'g');const preview=svgEl(previewGroup,'path',{fill:'none',stroke:'url(#traceSign)','stroke-width':1.75,'stroke-dasharray':'4 3',opacity:.7,'vector-effect':'non-scaling-stroke','pointer-events':'none',visibility:'hidden'});
  const actual=svgEl(plot,'g',{'clip-path':'url(#reveal)'}),world=svgEl(actual,'g');
  const paths=splines.map(s=>svgEl(world,'path',{d:s.path,fill:'none',stroke:'url(#traceSign)','stroke-linejoin':'round','stroke-linecap':'round','vector-effect':'non-scaling-stroke','stroke-width':1.45,'pointer-events':'none'}));
- const cursorLine=line(plot,0,top,0,bottom,{stroke:'#434a42','stroke-dasharray':'2 5','stroke-width':.8,opacity:.36,'pointer-events':'none'});
+ const cursorLine=line(plot,0,top,0,bottom,{stroke:'var(--axis)','stroke-dasharray':'2 5','stroke-width':.8,opacity:.36,'pointer-events':'none'});
  const settledGroup=svgEl(plot,'g',{visibility:'hidden'});
  const revisions=BOARDS.map(()=>line(settledGroup,right,0,right,0,{'stroke-dasharray':'1.5 2','stroke-width':1.15}));
  const trail=svgEl(svg,'g',{fill:'none'}),dots=svgEl(svg,'g'),railGroup=svgEl(svg,'g',{id:'capsules'});
  const guides=BOARDS.map((_,id)=>svgEl(trail,'path',{'data-guide':id,'stroke-width':.8,fill:'none','pointer-events':'stroke'}));
- const points=BOARDS.map((_,id)=>svgEl(dots,'circle',{'data-dot':id,stroke:'white','stroke-width':1.25,r:3.1}));
+ const points=BOARDS.map((_,id)=>svgEl(dots,'circle',{'data-dot':id,stroke:'var(--paper)','stroke-width':1.25,r:3.1}));
  const font=state.portrait?12:compact?10.8:Math.min(12.6,pillH*.79);
  const measure=txt(svg,0,0,'−999.9亿',{'font-family':MONO,'font-size':font,'font-weight':650,visibility:'hidden'});
  const labelBudget=Math.floor(railWidth-9-8-7-measure.getComputedTextLength());
@@ -174,20 +174,21 @@ function buildScene(){
  });
  const axes=svgEl(svg,'g',{'aria-hidden':'true'});
  for(let m=0;m<=240;m+=15){
-  const x=left+m*g.sx;line(axes,x,bottom,x,bottom+(m%60===0?6:3),{stroke:'#9ba59b','stroke-width':.85});
+  const x=left+m*g.sx;line(axes,x,bottom,x,bottom+(m%60===0?6:3),{stroke:'var(--axis)','stroke-width':.85});
  }
- [0,60,120,180,240].forEach(m=>txt(axes,left+m*g.sx,bottom+20,clock(m),{'font-size':compact?9.2:11,'font-family':MONO,'text-anchor':m===0?'start':m===240?'end':'middle',fill:'#566058'}));
+ [0,60,120,180,240].forEach(m=>txt(axes,left+m*g.sx,bottom+20,clock(m),{'font-size':compact?9.2:11,'font-family':MONO,'text-anchor':m===0?'start':m===240?'end':'middle',fill:'var(--muted)'}));
  const seamX=left+120*g.sx;
- const slash=(x)=>line(axes,x-2,bottom+2,x+1,bottom-3,{stroke:'#6e7a6e','stroke-width':.9});slash(seamX-1);slash(seamX+3);
+ const slash=(x)=>line(axes,x-2,bottom+2,x+1,bottom-3,{stroke:'var(--axis)','stroke-width':.9});slash(seamX-1);slash(seamX+3);
  const footY=H-(compact?51:42);
  line(svg,margin,footY-8,W-margin,footY-8);
  txt(svg,margin,footY+10,'数据源  FtShare SDK',{'font-size':compact?9.5:10.5,fill:MUTED,'data-screen-credit':'',display:state.clean?'none':'inline'});
  const lockup=svgEl(svg,'g',{'data-capture-brand':'',display:state.clean?'inline':'none'});
  const brandHeight=compact?14:16,brandWidth=brandHeight*129.8018/24;
+ svgEl(lockup,'rect',{x:margin-3,y:footY-brandHeight/2-1,width:brandWidth+6,height:brandHeight+6,rx:3,fill:'#fff'});
  svgEl(lockup,'image',{x:margin,y:footY+2-brandHeight/2,width:brandWidth,height:brandHeight,href:$('brandLogo').getAttribute('src')});
- txt(lockup,margin+brandWidth+8,footY+5.8,$('brandSlogan').textContent,{'font-size':compact?10:11,fill:'#424b48'});
+ txt(lockup,margin+brandWidth+8,footY+5.8,$('brandSlogan').textContent,{'font-size':compact?10:11,fill:'var(--muted)'});
  const footStamp=txt(svg,W-margin,footY+10,'',{'data-foot-stamp':'','font-size':compact?9.5:10.5,fill:MUTED,'text-anchor':'end'});
- txt(svg,compact?W/2:margin,H-(compact?16:12),'根据实时数据整理，以上内容仅供参考，不构成任何投资建议！',{'font-size':compact?10.4:11,fill:'#606860','text-anchor':compact?'middle':'start'});
+ txt(svg,compact?W/2:margin,H-(compact?16:12),'根据实时数据整理，以上内容仅供参考，不构成任何投资建议！',{'font-size':compact?10.4:11,fill:'var(--muted)','text-anchor':compact?'middle':'start'});
  scene={grid,clockNode,stamp,revealRect,world,preview,previewGroup,paths,cursorLine,revisions,settledGroup,points,guides,slots,footStamp,labelBudget,squeezed};
  scaleKey='';lastMinute=-1;lastHover=undefined;slotPositions=null;layoutVersion++;
 }
@@ -201,11 +202,11 @@ function setScale(i){
  const grid=scene.grid;grid.replaceChildren();
  svgEl(grid,'rect',{x:left,y:top,width:right-left,height:zero-top,fill:'url(#warmField)'});
  svgEl(grid,'rect',{x:left,y:zero,width:right-left,height:bottom-zero,fill:'url(#coolField)'});
- [0,60,120,180,240].forEach(m=>line(grid,left+m*sx,top,left+m*sx,bottom,{stroke:'#dae0d8','stroke-width':.65,'stroke-dasharray':m===120?'3 4':'2 5'}));
+ [0,60,120,180,240].forEach(m=>line(grid,left+m*sx,top,left+m*sx,bottom,{stroke:'var(--rule)','stroke-width':.65,'stroke-dasharray':m===120?'3 4':'2 5'}));
  for(let value=d.lo;value<=d.hi+d.step*.01;value+=d.step){
   const v=Number(value.toFixed(5)),y=geom.y(v),zeroTick=Math.abs(v)<.000001;
-  line(grid,left,y,right,y,{stroke:zeroTick?'#788075':'#d7ddd5','stroke-width':zeroTick?1.55:.75,'stroke-dasharray':zeroTick?'none':'3 4'});
-  txt(grid,left-5,y+3.2,String(v)+'亿',{'font-size':compact?9:10.3,'font-family':MONO,'text-anchor':'end','font-weight':zeroTick?700:400,fill:zeroTick?INK:'#727b72'});
+  line(grid,left,y,right,y,{stroke:zeroTick?'var(--axis)':'var(--rule)','stroke-width':zeroTick?1.55:.75,'stroke-dasharray':zeroTick?'none':'3 4'});
+  txt(grid,left-5,y+3.2,String(v)+'亿',{'font-size':compact?9:10.3,'font-family':MONO,'text-anchor':'end','font-weight':zeroTick?700:400,fill:zeroTick?INK:'var(--muted)'});
  }
  const transform='translate('+left+' '+zero+') scale('+sx+' '+(-sy)+')';
  scene.world.setAttribute('transform',transform);scene.previewGroup.setAttribute('transform',transform);
@@ -233,7 +234,7 @@ function drawChart(now=performance.now(),instant=false){
    const slot=scene.slots[r],v=sample(id,i),color=tone(v);
    if(slot.id!==id){slot.change=now;displayNames(slot,id);slot.id=id;slot.el.setAttribute('data-board',id)}
    slot.value.textContent=Number.isFinite(v)?signed(v,1)+'亿':'待更新';slot.el.setAttribute('aria-label',BOARDS[id].name+' '+signed(v,2)+' 亿元');
-   attr(slot.rect,{stroke:color,fill:v>0?'#fff7f5':v<0?'#f4f9fe':'#f5f6f2'});
+   attr(slot.rect,{stroke:color,fill:v>0?'var(--inflow-bg)':v<0?'var(--outflow-bg)':'var(--soft)'});
    attr(slot.label,{fill:color});attr(slot.value,{fill:color});
    if(settled){const real=sample(id,240);attr(scene.revisions[id],{visibility:Number.isFinite(real)&&Number.isFinite(v)?'visible':'hidden',y1:Number.isFinite(real)?y(real):bottom,y2:Number.isFinite(v)?y(v):bottom,stroke:color})}
   });

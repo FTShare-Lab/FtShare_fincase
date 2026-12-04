@@ -51,7 +51,7 @@ function sparkline(current){
  const low=Math.min(0,...tot.map(p=>p.v)),high=Math.max(...tot.map(p=>p.v));
  const xy=p=>[2+Math.min(p.m,240)/240*296,31-(p.v-low)/(high-low||1)*29],zero=xy({m:0,v:0})[1];
  const pointsString=points.map(p=>xy(p).join(' ')).join(' L'),[lastX,lastY]=xy(last),color=tone(last.v);
- $('spark').innerHTML='<defs><linearGradient id="sparkFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".15"/><stop offset="1" stop-color="'+color+'" stop-opacity=".015"/></linearGradient></defs><path d="M2 '+zero+'H298" stroke="#dce0d9" stroke-dasharray="2 3" stroke-width=".75"/><path d="M2 '+zero+' L'+pointsString+' L'+lastX+' '+zero+' Z" fill="url(#sparkFill)"/><path d="M'+pointsString+'" fill="none" stroke="'+color+'" stroke-width="1.7" stroke-linejoin="round"/><circle cx="'+lastX+'" cy="'+lastY+'" r="2.4" fill="'+color+'"/>';
+ $('spark').innerHTML='<defs><linearGradient id="sparkFill" x1="0" x2="0" y1="0" y2="1"><stop stop-color="'+color+'" stop-opacity=".15"/><stop offset="1" stop-color="'+color+'" stop-opacity=".015"/></linearGradient></defs><path d="M2 '+zero+'H298" stroke="var(--rule)" stroke-dasharray="2 3" stroke-width=".75"/><path d="M2 '+zero+' L'+pointsString+' L'+lastX+' '+zero+' Z" fill="url(#sparkFill)"/><path d="M'+pointsString+'" fill="none" stroke="'+color+'" stroke-width="1.7" stroke-linejoin="round"/><circle cx="'+lastX+'" cy="'+lastY+'" r="2.4" fill="'+color+'"/>';
  return last;
 }
 let sideMinute=-1;
@@ -241,10 +241,15 @@ async function exportPNG(){
   poster.querySelector('[data-screen-credit]').setAttribute('display','none');
   poster.querySelector('[data-foot-stamp]').textContent=captureCredit(exportTime>=241);
   poster.querySelectorAll('.hitpill').forEach(n=>n.setAttribute('opacity',1));
+  // The exported SVG is a separate document. Carry over its resolved theme colors.
+  const theme = getComputedStyle(svg);
+  for (const token of ['ink', 'muted', 'rule', 'paper', 'soft', 'axis', 'red', 'blue', 'inflow-bg', 'outflow-bg']) {
+    poster.style.setProperty('--' + token, theme.getPropertyValue('--' + token).trim());
+  }
   const blob=new Blob([new XMLSerializer().serializeToString(poster)],{type:'image/svg+xml;charset=utf-8'});url=URL.createObjectURL(blob);
   const img=new Image();img.src=url;await img.decode();
   const canvas=document.createElement('canvas');canvas.width=Math.round(w*scale);canvas.height=Math.round(h*scale);
-  const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+  const ctx=canvas.getContext('2d');ctx.fillStyle=poster.style.getPropertyValue('--paper');ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
   const png=await new Promise((resolve,reject)=>canvas.toBlob(b=>b?resolve(b):reject(Error('空图像')),'image/png'));
   downloadUrl=URL.createObjectURL(png);const a=document.createElement('a');a.href=downloadUrl;
   a.download='板块资金动向_'+dayISO(exportDay)+'_'+clock(exportTime).replace(':','')+(exportTime>=241?'_盘后核定':'')+(portraitMode?'_9x19':'')+'.png';
