@@ -8,7 +8,7 @@ export async function divergenceDaily(request, store, embedded) {
   if (store) {
     try {
       const candidate = await store.get('divergence:daily:display:v1', { type: 'json', cacheTtl: 60 });
-      if (candidate?.source?.kind === 'api') {
+      if (candidate?.source?.kind === 'api' && candidate.engine?.x?.at(-1) === candidate.source.marketDate) {
         const validated = validateMarketSnapshot(candidate);
         const next = validated.source;
         const previous = embedded?.source;
