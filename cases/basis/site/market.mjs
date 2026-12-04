@@ -165,7 +165,7 @@ function render() {
   let rows = range === 'monthly' ? data.monthly : data.daily;
   if (range === '20' || range === '60') rows = rows.slice(-Number(range));
   el('coverage').textContent = rows[0][0] + ' 至 ' + rows.at(-1)[0] + ' · ' + (range === 'monthly' ? '月末采样（当月截至最新交易日）' : rows.length + ' 个交易日');
-  el('factor-coverage').textContent = 'F061 覆盖始于 ' + data.coverage;
+  el('factor-coverage').textContent = '年化基差覆盖始于 ' + data.coverage;
   if (chart) drawChart(rows);
 }
 
