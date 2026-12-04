@@ -1,35 +1,31 @@
-const fields = (value, keys) => Object.fromEntries(keys.filter(key => value?.[key] !== undefined)
-  .map(key => [key, value[key]]));
+// Validate an already prepared chart view. Only presentation fields may reach the site.
+function object(value, allowed) {
+  if (!value || typeof value !== 'object' || Array.isArray(value) ||
+      Object.keys(value).some(key => !allowed.includes(key))) throw Error('Unexpected VIX chart field');
+}
 
-export function vixDisplay(board) {
-  const calendar = board.calendar.filter(date => date >= board.minDate && date <= board.asOf).slice(-252);
-  if (!calendar.length || calendar.at(-1) !== board.asOf) throw new Error('Invalid VIX chart date range');
-  const minDate = calendar[0];
-  const earliest = board.calendar[board.calendar.indexOf(minDate) - 1] ?? minDate;
-  const ids = new Set([...board.etfs.map(item => item.id), 'sh', 'sz', 'chinext']);
-  const series = (source, recordKeys) => source.filter(item => ids.has(item.id)).map(item => ({
-    ...fields(item, ['id', 'name', 'symbol']),
-    records: item.records.filter(row => row.date >= earliest && row.date <= board.asOf)
-      .map(row => fields(row, recordKeys))
-  }));
-  const quality = board.quality;
-  return {
-    asOf: board.asOf, minDate, calendar,
-    quality: {
-      ...fields(quality, ['completeThrough', 'status']),
-      funds: (quality?.funds ?? []).map(row => ({
-        id: row.id, latest: fields(row.latest, ['price', 'vix', 'flow']),
-        pending: row.pending.filter(key => ['nav', 'shares'].includes(key))
-      })),
-      issues: (quality?.issues ?? []).filter(row => row.date >= minDate && row.date <= board.asOf)
-        .map(row => fields(row, ['symbol', 'date', 'code', 'severity']))
-    },
-    update: fields(board.update, ['runId']),
-    audit: { flows: board.etfs.map(item => ({
-      symbol: item.symbol,
-      first: item.records.find(row => row.date >= minDate && row.date <= board.asOf && Number.isFinite(row.netFlow))?.date ?? minDate
-    })) },
-    series: series(board.series, ['date', 'close', 'vix', 'status', 'warning', 'vixSource']),
-    etfs: series(board.etfs, ['date', 'close', 'netFlow', 'flowStatus', 'qualityFlags'])
-  };
+function items(value, allowed) {
+  if (!Array.isArray(value)) throw Error('Expected VIX chart items');
+  for (const row of value) object(row, allowed);
+}
+
+export function validateVixCharts(view) {
+  object(view, ['asOf', 'minDate', 'calendar', 'series', 'etfs', 'quality', 'audit', 'update']);
+  if (!Array.isArray(view.calendar) || !view.calendar.length || view.calendar.length > 252 ||
+      view.calendar.at(-1) !== view.asOf || view.calendar[0] !== view.minDate ||
+      view.calendar.some(date => !/^\d{4}-\d{2}-\d{2}$/.test(date))) throw Error('Invalid VIX chart calendar');
+  for (const [series, fields] of [[view.series, ['date', 'close', 'vix', 'status', 'warning']],
+    [view.etfs, ['date', 'close', 'netFlow', 'flowStatus', 'qualityFlags']]]) {
+    items(series, ['id', 'name', 'symbol', 'records']);
+    for (const item of series) items(item.records, fields);
+  }
+  if (view.update) object(view.update, ['runId']);
+  if (view.quality) {
+    object(view.quality, ['completeThrough', 'status', 'funds', 'issues']);
+    items(view.quality.funds, ['id', 'latest', 'pending']);
+    for (const fund of view.quality.funds) object(fund.latest, ['price', 'vix', 'flow']);
+    items(view.quality.issues, ['symbol', 'date', 'code', 'severity']);
+  }
+  if (view.audit) { object(view.audit, ['flows']); items(view.audit.flows, ['symbol', 'first']); }
+  return view;
 }

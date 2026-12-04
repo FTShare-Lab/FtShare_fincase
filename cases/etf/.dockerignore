@@ -8,5 +8,7 @@
 !scripts/serve.mjs
 !scripts/lib/
 !scripts/lib/key.mjs
+!scripts/lib/request-guard.mjs
+!scripts/lib/upstream-guard.mjs
 !dist/
 !dist/**

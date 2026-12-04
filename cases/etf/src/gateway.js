@@ -1,3 +1,4 @@
+import {dailyGateway} from './server/daily-gateway.mjs';
 // Only fixed data routes are public. Credentials never enter assets or responses.
 import { createDataService } from './server/service.js';
 import { createDemoService } from './server/demo.js';
@@ -50,4 +51,4 @@ export function createGateway({ assets = typeof ASSETS === "undefined" ? {} : AS
     }
   }};
 }
-export default typeof SEED === "undefined" ? null : createGateway();
+export default typeof SEED === "undefined" ? null : SEED.demo ? createGateway() : dailyGateway(createGateway, SEED);

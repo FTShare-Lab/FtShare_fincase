@@ -77,3 +77,9 @@ FtShare 为 AI Agent、量化研究和金融应用提供数据服务，支持 [P
 [数据接口](https://market.ft.tech/gateway/doc/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算](docs/data.md) · [其他部署方式](docs/deployment.md) · [参与开发](CONTRIBUTING.md) · [更新日志](CHANGELOG.md)
 
 [MIT 开源许可](LICENSE) · [第三方许可](THIRD_PARTY_NOTICES.md)
+
+## 同步日频展示快照
+
+已授权的单一采集任务在本地完成归档及校验后，可运行 `node scripts/sync-daily.mjs`。该命令读取 `FTSHARE_SEED_FILE`，校验基金覆盖、汇总金额和有效日期，写入展示快照，再从看板与健康接口读回核对。同一归档重复执行会跳过写入。
+
+在运行环境配置 `FTSHARE_SITE_ORIGIN`、`CLOUDFLARE_ACCOUNT_ID`、`FTSHARE_CACHE_NAMESPACE_ID` 和 `CLOUDFLARE_API_TOKEN`。目标看板须已绑定同一个 `FTSHARE_CACHE` 命名空间。采集任务负责调度、失败重试和告警，凭据通过运行环境的密钥管理注入。

@@ -15,9 +15,10 @@ async function start() {
     throw new Error('行情或图表无法加载');
   }
   document.getElementById('market-status').textContent = 'FtShare ' + (R.source.kind === 'api' ? '行情' : '历史存档') +
-    ' · ' + R.source.fundCount + ' 只 ETF · 指数截至 ' + R.source.marketDate + ' · 净申赎截至 ' + R.source.flowDate;
-  document.getElementById('coverage-status').textContent = R.source.reportedStart + ' 起，' + R.source.completeDays +
-    ' / ' + R.source.observedDays + ' 个交易日的篮子净申赎完整，缺失日留空。';
+    ' · ' + R.source.fundCount + ' 只 ETF · ' + (R.source.marketDate === R.source.flowDate ?
+    '数据截至 ' + R.source.marketDate : '指数截至 ' + R.source.marketDate + ' · 净申赎截至 ' + R.source.flowDate);
+  document.getElementById('coverage-status').textContent = R.source.reportedStart + ' 至 ' + R.source.marketDate + ' 共 ' + R.source.observedDays +
+    ' 个交易日，其中 ' + R.source.completeDays + ' 天有完整的篮子净申赎数据，其余交易日留空。';
   renderMarket(R);
   document.getElementById('signal-pcf-source').hidden = !R.source.tools?.includes('ft_v1_etf_pcf_etf_pcf_download');
   document.getElementById('signal-calendar-source').hidden = !R.source.tools?.includes('ft_v1_time_trading_calendar');

@@ -19,9 +19,15 @@ compose.local.yaml
 
 config/intraday-worker.local.jsonc
 
-# Keep the VIX source outside the public case.
+# Only reviewed browser resources belong in the public VIX case.
 cases/vix/**
 !cases/vix/README.md
+!cases/vix/frontend/
+!cases/vix/frontend/index.html
+!cases/vix/frontend/style.css
+!cases/vix/frontend/app.js
+!cases/vix/frontend/math.js
+!cases/vix/frontend/data-status.js
 
 # Raw inputs, database exports and release archives stay outside version control.
 *.csv

@@ -1,7 +1,7 @@
 import { cp, mkdir, mkdtemp, rename, rm, writeFile, readFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
-import { createFTShare } from '../../etf/src/server/ftshare.js';
+import { collectorClient } from '../../etf/scripts/lib/client.mjs';
 import { chinaDate, dateISO, dateInt } from '../../etf/src/server/model.js';
 import { indexes, readMarketArchive } from './market-snapshot.mjs';
 
@@ -13,8 +13,7 @@ if (!archive || !output || ![start, end].every(date => /^\d{4}-\d{2}-\d{2}$/.tes
 const feed = observations ? JSON.parse(await readFile(observations, 'utf8')) : null;
 if (feed && (feed.provider !== 'FtShare' || feed.start !== start || feed.end !== end ||
     !Number.isFinite(Date.parse(feed.retrievedAt)))) throw new Error('FtShare observations do not match the requested window');
-if (!feed && !process.env.FTSHARE_API_KEY) throw new Error('Set FTSHARE_API_KEY via the authorized collection environment');
-const client = feed ? null : createFTShare(process.env.FTSHARE_API_KEY);
+const client = feed ? null : await collectorClient();
 const dates = client && await client.call('ft_v1_time_trading_calendar', {
   market: 'cn', start_date: dateInt(start), end_date: dateInt(end)
 });

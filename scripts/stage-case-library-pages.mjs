@@ -5,17 +5,15 @@ import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary, readCaseRegistry } from './build-case-library.mjs';
 import { versionBrowserAssets } from './lib/browser-assets.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
-import { vixDisplay } from './lib/vix-display.mjs';
-import { loadBasisDisplay, validateBasisDisplay } from './lib/basis-display.mjs';
+import { validateVixCharts } from './lib/vix-display.mjs';
+import { validateBasisDisplay } from './lib/basis-display.mjs';
 import { addSiteNavigation } from './lib/site-navigation.mjs';
 import { validateMarketSnapshot } from '../cases/etf-divergence/scripts/market-snapshot.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const vixFiles = [
-  'style.css', 'math.js', 'data-status.js',
-  'assets/ftai-mark.svg', 'assets/ECHARTS-LICENSE.txt',
-  'data/update-status.json', 'data/health.json'
-];
+const vixFrontend = join(root, 'cases/vix/frontend');
+const vixAssets = ['style.css', 'app.js', 'math.js', 'data-status.js'];
+const vixStatus = ['data/update-status.json', 'data/health.json'];
 
 async function requireFile(path) {
   const file = await lstat(path).catch(error => {
@@ -46,41 +44,36 @@ async function stageBasis(directory, cases, display) {
   ]);
 }
 
-async function stageSectorFlow(directory, cases, frontend) {
+async function stageSectorFlow(directory, cases) {
+  const frontend = join(root, 'cases/sector-flow/frontend');
   const output = join(directory, 'cases/sector-flow');
   await mkdir(output, { recursive: true });
-  const html = frontend ? await readFile(join(frontend, 'index.html'), 'utf8') :
-    '<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>板块资金动向 · FtShare</title></head><body><main><h1>板块资金动向</h1><a href="https://etf.jtxaionline.com/suf?utm_source=ftshare_fincase&amp;utm_medium=referral&amp;utm_campaign=ftshare-ecosystem">打开板块资金动向看板 ↗</a></main></body></html>';
-  if (frontend) {
-    await Promise.all(['chart.js', 'interface.js', 'live.js'].map(name =>
-      copyFile(join(frontend, name), join(output, name))));
-  }
+  const html = await readFile(join(frontend, 'index.html'), 'utf8');
+  await Promise.all(['chart.js', 'interface.js', 'live.js'].map(name =>
+    copyFile(join(frontend, name), join(output, name))));
   await writeFile(join(output, 'index.html'), addSiteNavigation(html, 'sector-flow', cases, 'sector-flow'));
 }
 
 export async function stageCaseLibraryPages(vixDirectory, {
-  buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, basisSnapshot, basisUpdates = [], allowDemo = false
+  buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, allowDemo = false
 } = {}) {
   const registry = await readCaseRegistry();
-  if (!basisSnapshot && basisUpdates.length) throw new Error('基差增量需要一份历史快照');
-  if (basisProjection && basisSnapshot) throw new Error('请选择一份基差发布数据源');
   const basis = basisProjection
     ? validateBasisDisplay(JSON.parse(await readFile(basisProjection, 'utf8')))
-    : basisSnapshot ? await loadBasisDisplay(basisSnapshot, basisUpdates) : null;
+    : null;
   const divergence = marketSnapshot
     ? validateMarketSnapshot(JSON.parse(await readFile(marketSnapshot, 'utf8')))
     : null;
-  const [vixHtml, vixApp, data] = await Promise.all(['index.html', 'app.js', 'data/board.json']
-    .map(file => readFile(join(vixDirectory, file), 'utf8')));
-  const vix = vixDisplay(JSON.parse(data));
-  const chartEndpoint = '/api/vix/charts';
-  const sourceFetch = "let res=await fetch('data/view.json',options);\n if(res.status===404)res=await fetch('data/board.json',options);";
-  if (!vixApp.includes(sourceFetch)) throw new Error('The VIX chart loader changed; verify its public data boundary');
-  const attributionFiles = vixHtml.includes('src="/assets/attribution.js"')
-    ? ['assets/attribution.js', 'assets/analytics-catalog.js']
-    : [];
+  let vixHtml = await readFile(join(vixFrontend, 'index.html'), 'utf8');
+  const vix = validateVixCharts(JSON.parse(await readFile(join(vixDirectory, 'data/charts.json'), 'utf8')));
+  const analytics = await lstat(join(vixDirectory, '../assets/attribution.js')).catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return null;
+  });
+  const attributionFiles = analytics ? ['assets/attribution.js', 'assets/analytics-catalog.js'] : [];
+  if (!analytics) vixHtml = vixHtml.replace('<script type="module" src="/assets/attribution.js"></script>', '');
   await Promise.all([
-    ...vixFiles.map(file => requireFile(join(vixDirectory, file))),
+    ...vixStatus.map(file => requireFile(join(vixDirectory, file))),
     ...attributionFiles.map(file => requireFile(join(vixDirectory, '..', file)))
   ]);
 
@@ -91,9 +84,9 @@ export async function stageCaseLibraryPages(vixDirectory, {
     if (etf.mode !== 'live' && !allowDemo) throw new Error('正式案例库需要 FtShare 实际行情构建');
     await mkdir(join(directory, 'etf'));
     await mkdir(join(directory, 'basis'));
-    const divergenceRoute = 'cases/etf-divergence';
-    const divergenceSource = join(root, divergenceRoute, 'site');
-    const divergenceOutput = join(directory, divergenceRoute);
+    await mkdir(join(directory, 'vix'));
+    const divergenceSource = join(root, 'cases/etf-divergence/site');
+    const divergenceOutput = join(directory, 'cases/etf-divergence');
     await mkdir(divergenceOutput, { recursive: true });
     const localDemo = etf.mode === 'demo';
     const etfHtml = await readFile(join(directory, 'index.html'), 'utf8');
@@ -106,36 +99,26 @@ export async function stageCaseLibraryPages(vixDirectory, {
       writeFile(join(directory, 'etf/index.html'), etfPage),
       copyFile(join(directory, 'style.css'), join(directory, 'etf/style.css')),
       stageBasis(directory, cases, basis),
-      stageSectorFlow(directory, cases, process.env.FTSHARE_SECTOR_FRONTEND),
+      stageSectorFlow(directory, cases),
       ...(divergence ? ['app.mjs', 'signal.mjs', 'study.mjs', 'charts.mjs', 'style.css'] : []).map(file =>
         copyFile(join(divergenceSource, file), join(divergenceOutput, file))),
       readFile(join(divergenceSource, divergence ? 'index.html' : 'unavailable.html'), 'utf8')
         .then(html => writeFile(join(divergenceOutput, 'index.html'), addSiteNavigation(html, 'etf-divergence', cases, divergence ? 'etf-divergence' : undefined))),
-      ...vixFiles.map(async file => {
+      ...vixAssets.map(file => copyFile(join(vixFrontend, file), join(directory, 'vix', file))),
+      ...vixStatus.map(async file => {
         const destination = join(directory, 'vix', file);
         await mkdir(dirname(destination), { recursive: true });
         await copyFile(join(vixDirectory, file), destination);
       }),
       ...attributionFiles.map(file => copyFile(join(vixDirectory, '..', file), join(directory, file)))
     ]);
-    const publicVixHtml = vixHtml.replace('href="data/view.json"', 'href="' + chartEndpoint + '"')
-      .replace('src="assets/echarts.min.js"', 'src="/echarts.min.js"')
-      .replace('<a class="official" href="/">ETF资金看板</a>', '');
-    await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(publicVixHtml, 'vix', cases, 'vix-watch'));
-    await writeFile(join(directory, 'vix/app.js'), vixApp.replace(sourceFetch,
-      "const res=await fetch('" + chartEndpoint + "',options);")
-      .replace(/^\$\('#theme'\)\.onclick=.*\r?\n^\$\('#theme'\)\.textContent=.*$/gm,
-        "window.addEventListener('ftshare:theme-change',()=>{if(board)render();});")
-      .replace('AbortSignal.timeout(20000)', 'AbortSignal.timeout(12000)')
-      .replace('const edge=nav.getBoundingClientRect().bottom+48;', 'const edge=100;')
-      .replace("const link=links[index];nav.scrollTo({left:link.offsetLeft-nav.offsetLeft-(nav.clientWidth-link.offsetWidth)/2,behavior:'auto'});", ''));
+    await writeFile(join(directory, 'vix/index.html'), addSiteNavigation(vixHtml, 'vix', cases, 'vix-watch'));
     await writeFile(join(directory, 'robots.txt'), 'User-agent: *\nDisallow: /api/\nDisallow: /vix/data/\n');
 
     await checkCasePages(directory, [...registry, ...cases.filter(item => item.kind === 'community')]);
-    const published = new Map(cases.map(item => [item.id, item]));
-    for (const item of registry) if (!published.has(item.id)) published.set(item.id, item);
-    const redirects = [...published.values()].flatMap(({ id, entry }) =>
-      '/cases/' + id + '/' === entry ? [] : [`/cases/${id} ${entry} 302`]);
+    const redirects = registry.filter(({ id, entry }) =>
+      entry !== '/' + id + '/' && entry !== '/cases/' + id + '/')
+      .map(({ id, entry }) => `/cases/${id} ${entry} 302`);
     redirects.push('/vix/assets/echarts.min.js /echarts.min.js 301');
     await writeFile(join(directory, '_redirects'), redirects.join('\n') + '\n');
     await stageWorkbench(directory, vix, cases, { basis, divergence, localDemo });
@@ -155,8 +138,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const communityDirectory = process.env.FINCASE_COMMUNITY_DIR;
   console.log(JSON.stringify(await stageCaseLibraryPages(resolve(directory), {
     communityDirectory, marketSnapshot: process.env.FTSHARE_DIVERGENCE_SNAPSHOT,
-    basisProjection: process.env.FTSHARE_BASIS_PROJECTION, basisSnapshot: process.env.FTSHARE_BASIS_SNAPSHOT,
-    basisUpdates: process.env.FTSHARE_BASIS_UPDATE ? [process.env.FTSHARE_BASIS_UPDATE] : [],
+    basisProjection: process.env.FTSHARE_BASIS_PROJECTION,
     allowDemo: process.env.FTSHARE_LOCAL_DEMO === '1'
   })));
 }
