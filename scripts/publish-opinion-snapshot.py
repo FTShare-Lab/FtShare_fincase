@@ -29,7 +29,7 @@ def require(condition, message):
 
 
 def fetch(url, data=None, headers=None):
-    req = Request(url, data=data, headers=headers or {})
+    req = Request(url, data=data, headers={'User-Agent':'FtShare-Opinion-Publisher/1.0 (+https://github.com/FTShare-Lab/FtShare_fincase)', **(headers or {})})
     with urlopen(req, timeout=35) as response:
         return response.read()
 
