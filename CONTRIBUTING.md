@@ -24,7 +24,7 @@ git push origin test
 |---|---|
 | 案例导航与贡献流程 | `site/`、根目录 `README.md` 和 `CONTRIBUTING.md` |
 | ETF 看板代码、文档与测试 | `cases/etf/`；同时阅读 [ETF 案例贡献指南](cases/etf/CONTRIBUTING.md) |
-| VIX 产品介绍 | 当前仅公开 `cases/vix/README.md` 产品入口，未包含 VIX 实现源码 |
+| VIX 可视化 | 在 `cases/vix/frontend/` 改进图表、样式或交互，使用已验收的展示接口 |
 | 新增社区看板 | 在 `cases/<case-name>/` 提交源码或配置，并附 `README.md`，说明作者、研究问题、数据口径和本地运行步骤 |
 
 一次 PR 尽量围绕一个问题。涉及较大功能或计算口径调整时，建议先开 Issue 说明方案，便于讨论范围。

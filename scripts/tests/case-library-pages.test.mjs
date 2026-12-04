@@ -102,10 +102,6 @@ test('the official Pages package keeps case pages, the library catalog and the w
     series: [{ id: 'csi300', records: [{ date: day, close: 4010, vix: 18 }] }],
     etfs: [{ id: 'csi300', symbol: '510300.SH', records: [{ date: day, close: 4.12, netFlow: 2 }] }] };
   const files = {
-    'index.html': '<html><head><link href="data/view.json"><script type="module" src="/assets/attribution.js"></script></head><body><a class="official" href="/">ETF资金看板</a><nav id="vixNav"></nav></body></html>',
-    'app.js': "let res=await fetch('data/view.json',options);\n if(res.status===404)res=await fetch('data/board.json',options);",
-    'style.css': '', 'math.js': '', 'data-status.js': '',
-    'assets/echarts.min.js': '', 'assets/ftai-mark.svg': '', 'assets/ECHARTS-LICENSE.txt': '',
     'data/charts.json': JSON.stringify(chartView), 'data/view.json': '{}', 'data/update-status.json': '{}', 'data/health.json': '{}',
     '../assets/attribution.js': 'import "./analytics-catalog.js";', '../assets/analytics-catalog.js': '',
     'excluded.tmp': 'not a public asset'
@@ -183,6 +179,10 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await assert.rejects(read('vix/data/view.json'), { code: 'ENOENT' });
   await assert.rejects(read('vix/data/board.json'), { code: 'ENOENT' });
   assert.equal(await read('assets/attribution.js'), files['../assets/attribution.js']);
+  assert.match(await read('vix/app.js'), /fetch\('\/api\/vix\/charts'/);
+  for (const asset of ['app.js', 'math.js', 'style.css', 'data-status.js']) {
+    assert.equal(await read('vix/' + asset), await readFile(new URL('../../cases/vix/frontend/' + asset, import.meta.url), 'utf8'));
+  }
   await assert.rejects(read('vix/excluded.tmp'), { code: 'ENOENT' });
   const contribution = await read('contribute/index.html');
   assert.match(contribution, /FTShare-Lab\/FtShare_fincase\/blob\/main\/CONTRIBUTING\.md/);

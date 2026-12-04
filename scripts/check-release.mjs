@@ -12,6 +12,7 @@ const restrictedProvenance = new Set([
   'ccaf401678f23153faa5ca2c56748aed531f905f45c787ce5c734d236ffc6a0d',
   '0af2664628326038c95a7bd5baeb715dee4b3443d4a07126d4dca66fd974263b'
 ]);
+const vixSource = new Set(['README.md', 'frontend/index.html', 'frontend/style.css', 'frontend/app.js', 'frontend/math.js', 'frontend/data-status.js']);
 const basisSource = new Set(['README.md', 'sample.test.mjs', ...['app.js', 'basis.css', 'index.html', 'instruments.mjs', 'market.html', 'market.mjs', 'sample.mjs', 'unavailable.html'].map(name => 'site/' + name)]);
 const reviewedTokens = new Set();
 function checkProvenance(text, file) {
@@ -32,7 +33,7 @@ for(const file of files){
  const prefix='cases/berkshire-13f/';
  if(file.startsWith(prefix) && !berkshireSource.has(file.slice(prefix.length)))throw Error('Unexpected Berkshire release file: '+file);
  if(/\.(?:csv|tsv|jsonl|ndjson|parquet|feather|arrow|xlsx?|sqlite3?|duckdb|db|zip|tgz|tar|tar\.gz|7z)$/i.test(file))throw Error('Data file or archive selected: '+file);
- if(file.startsWith('cases/vix/')&&file!=='cases/vix/README.md')throw Error('VIX source is not selected for this release: '+file);
+ if(file.startsWith('cases/vix/')&&!vixSource.has(file.slice('cases/vix/'.length)))throw Error('Unexpected VIX release file: '+file);
  if(/(^|\/)(node_modules|dist|\.local|\.wrangler|private|releases|\.openai)(\/|$)/.test(file))throw Error('Runtime file selected: '+file);
  if(/(^|\/)(\.env(?:\..*)?|\.dev\.vars(?:\..*)?|[^/]+\.(key|pem|log))$/.test(file)&&!file.endsWith('.env.example')&&!file.endsWith('.dev.vars.example'))throw Error('Environment file selected: '+file);
  if(/\.(png|jpg|jpeg|webp)$/.test(file))continue;
@@ -42,4 +43,4 @@ for(const file of files){
  if(/ftshare_sk_[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text))throw Error('Credential selected: '+file);
  if(/\/Users\/[a-zA-Z0-9][^\s"']*|\/var\/folders\//.test(text))throw Error('Machine path selected: '+file);
 }
-console.log('Source boundary checked: '+files.length+' candidate files; VIX product entry only.');
+console.log('Source boundary checked: '+files.length+' candidate files; reviewed VIX frontend only.');
