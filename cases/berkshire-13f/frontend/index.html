@@ -277,12 +277,13 @@
 <div class="holdings-intro">
 <section id="holdings-map" class="hm-primary" aria-labelledby="hm-title">
   <div id="hm-hover" role="tooltip" hidden></div>
+  <div id="hm-event-popup" role="region" aria-label="季度事件详情" hidden><div class="event-popup-head"><span id="hm-event-quarter"></span><button id="hm-event-close" type="button" aria-label="关闭事件详情">×</button></div><div id="hm-event-stories"></div></div>
     <div class="hm-head"><h2 id="hm-title">前 15 大持仓变迁</h2>
     <div class="hm-toolbar"><strong id="hm-quarter"></strong><div class="hm-controls"><button type="button" id="hm-prev" aria-label="热图上一季度">‹</button><button type="button" id="hm-play" aria-pressed="false">▶ 播放</button><button type="button" id="hm-next" aria-label="热图下一季度">›</button></div>
       <button type="button" id="hm-speed" title="点击切换播放倍速">倍速 1×</button></div>
-    <p id="hm-caption">金框标出所选季度，左侧列出该季前 15 大持仓。沿每行回看，颜色越深，持仓比例越高。点击格子或事件可切换季度。</p></div>
+    <p id="hm-caption">金框标出所选季度，左侧列出该季前 15 大持仓。颜色越深，持仓比例越高。划过时间轴或拖动季度滑块可查看事件，点选标记可切换季度。</p></div>
   <div class="hm-scroll" tabindex="0" role="region" aria-label="历史权重热图，可横向滚动" aria-describedby="hm-caption"><div id="hm-matrix">
-    <div class="hm-row"><span class="hm-side">同期事件</span><div id="hm-marks" class="hm-cells"></div></div>
+    <div class="hm-row event-row"><h3 class="event-heading" id="hm-event-title">大事年表</h3><div id="hm-marks" role="group" aria-labelledby="hm-event-title"></div></div>
     <div class="hm-row"><span class="hm-side">当季排名 / 股票</span><div id="hm-axis" class="hm-cells"></div><span class="hm-weight hm-weight-heading">持仓比例</span></div>
     <div id="hm-rows"></div>
     <div class="hm-row hm-returns">
