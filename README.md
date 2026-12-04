@@ -16,10 +16,11 @@
 | **VIX 波动与资金** | 六组 VIX 内测数据、ETF 价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [可视化源码](cases/vix/frontend/) |
 | **股指期货基差监测** | 四个股指的年化基差、期现点差与指数走势 | [在线体验](https://etf.jtxaionline.com/basis/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [源码与说明](cases/basis/) · 内测数据 · FtShare 数据接口即将上线，敬请期待 |
 | **宽基 ETF 份额背离信号** | 62 只 ETF 的日频净申赎、资金流全景与背离信号检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算说明](cases/etf-divergence/) |
+| **主播观点地图** | 当天话题级的多空人数、一致度与分歧度、热度与时段分布 | [在线体验](https://etf.jtxaionline.com/cases/kol-opinion-map/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [案例说明与界面源码](cases/kol-opinion-map/) |
 
 ## v0.4.0 更新
 
-为社区贡献的「主播观点地图」预留了案例目录。发布检查要求该目录仅含空占位文件。案例预览与数据验收独立于仓库发版。内网看板公开说明保留指标口径与有效日期，内部供应商、库表和字段标识仅在受限环境记录。
+v0.4.0 为「主播观点地图」预留了目录。后续社区 PR 提供页面、口径说明与每日展示快照。案例预览与数据验收独立于仓库发版。内网看板公开说明保留指标口径与有效日期，内部供应商、库表和字段标识仅在受限环境记录。
 
 ## v0.3.0 更新
 
