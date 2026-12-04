@@ -290,9 +290,9 @@
       <div class="hm-side hm-return-key">
         <b>累计收益对比</b>
         <span class="portfolio">组合 <strong id="hm-return-portfolio"></strong></span>
-        <span class="brkb">B 股 <strong id="hm-return-brkb"></strong></span>
+        <span class="brkb" title="伯克希尔 B 类普通股（BRK.B）">伯克希尔 <strong id="hm-return-brkb"></strong></span>
       </div>
-      <div class="hm-return-track"><img id="hm-return-chart" alt="按季末比较组合与伯克希尔 B 股累计收益"></div>
+      <div class="hm-return-track"><img id="hm-return-chart" alt="申报持仓组合与伯克希尔股票的累计收益对比"></div>
       <div id="hm-return-axis" aria-hidden="true"></div>
     </div>
     <div class="hm-row"><label class="hm-side" for="hm-slider">持仓季度</label><div class="hm-track"><input id="hm-slider" type="range" min="0" step="1" aria-label="选择持仓季度"></div></div>
@@ -322,7 +322,7 @@
       </div>
     </div>
     <div class="card-body">
-      <div class="table-wrap">
+      <div class="table-wrap detail-scroll" id="positions-scroll" role="region" aria-labelledby="holdings-title" tabindex="0">
         <table id="holdings">
           <caption class="visually-hidden">季末持仓明细</caption>
           <thead>
@@ -339,7 +339,8 @@
           <tbody></tbody>
         </table>
       </div>
-      <nav id="hold-pager" aria-label="持仓分页"></nav><p class="holdings-foot" id="holdings-foot"></p>
+      <div class="detail-status" id="positions-status" role="status"></div>
+      <p class="holdings-foot" id="holdings-foot"></p>
     </div>
   </section>
 
@@ -362,7 +363,7 @@
 <footer id="footer"><h2>数据来源与口径</h2>
   <p>持仓与行情均为内网数据，FtShare 数据接口待上线。</p>
   <p>持仓范围以<a href="https://www.sec.gov/edgar/browse/?CIK=1067983&amp;owner=exclude" target="_blank" rel="noopener noreferrer">伯克希尔向美国证监会提交的 13F 季报</a>为准。持仓变动按相邻两季的记录比较。</p>
-  <p>组合收益按上季末申报市值加权估算，缺少期初价格的持仓剔除后重新分配权重。组合与伯克希尔 B 股的收益均不含分红。</p>
+  <p>组合收益按上季末申报市值加权估算，缺少期初价格的持仓剔除后重新分配权重。组合与伯克希尔股票的收益均不含分红。</p>
 </footer>
 </div>
 <div class="holdings-side-column">
@@ -384,7 +385,8 @@
     <div class="card-head"><div><h3 id="move-detail-title">季度变动明细</h3><p class="sub" id="move-detail-period"></p></div></div>
     <div class="card-body">
       <div class="thinking" id="thinking"></div>
-      <div id="moves"></div><nav id="move-pager" aria-label="变动分页"></nav>
+      <div class="detail-scroll" id="moves-scroll" role="region" aria-labelledby="move-detail-title" tabindex="0"><div id="moves"></div></div>
+      <div class="detail-status" id="moves-status" role="status"></div>
     </div>
   </section>
 </div>

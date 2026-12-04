@@ -11,7 +11,13 @@
 <body>
 <header class="signal-header">
   <h1>宽基 ETF 份额背离信号</h1>
-  <div class="sub"><span id="market-status">FtShare 日频数据</span><br><span id="coverage-status"></span></div>
+  <p class="signal-intro">指数下跌时 ETF 却有净申购，或指数上涨时 ETF 却有净赎回，就是<strong>份额背离</strong>。本页标出背离明显的交易日，展示随后 5、20 和 60 个交易日的指数涨跌。</p>
+  <div class="signal-meta"><span id="market-status">FtShare 日频数据</span>
+    <details><summary>数据与计算口径</summary><div>
+      <p>申购会新增 ETF 份额，赎回会减少份额。本页用份额变化和单位净值估算净申赎金额，再除以前一交易日的 ETF 篮子规模。多日占比为每日占比之和。</p>
+      <p>默认比较上证指数与全部宽基 ETF 的近 5 个交易日。只有价格与资金反向、且背离程度进入历史分布两端各 2.5% 时，才标记信号。</p>
+      <p id="coverage-status"></p></div></details>
+  </div>
   <nav id="nav" aria-label="背离信号页面"></nav>
 </header>
 <main id="main">

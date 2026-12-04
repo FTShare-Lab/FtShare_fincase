@@ -1,4 +1,4 @@
-import { readFile, writeFile, mkdir, rm } from 'node:fs/promises';
+import { access, readFile, writeFile, mkdir, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { dashboardHtml } from './lib/pages.mjs';
@@ -11,6 +11,13 @@ const output = resolve(root, process.env.BUILD_OUTPUT_DIR || 'dist');
 if (output !== resolve(root, 'dist') && !output.startsWith(resolve(root, '.local/releases') + '/')) throw new Error('Build output must be dist or inside .local/releases');
 if (!['demo', 'live'].includes(mode)) throw new Error('DATA_MODE must be demo or live');
 const file = mode === 'demo' ? resolve(root, 'data/demo-seed.json') : resolve(root, process.env.FTSHARE_SEED_FILE || 'data/private/seed.json');
+if (mode === 'demo') {
+  try { await access(file); }
+  catch (error) {
+    if (error.code !== 'ENOENT') throw error;
+    await import('./generate-demo.mjs');
+  }
+}
 let seed;
 try { seed = validateSeed(JSON.parse(await readFile(file, 'utf8')), mode); }
 catch (error) { throw new Error('Cannot build ' + mode + ' data. See docs/data.md. ' + error.message); }
@@ -23,7 +30,7 @@ for (const [path, type] of [['index.html','text/html'],['style.css','text/css'],
 }
 for (const [url, file] of [['/licenses/MIT.txt','LICENSE'],['/licenses/echarts-LICENSE.txt','third_party/echarts/LICENSE'],['/licenses/echarts-NOTICE.txt','third_party/echarts/NOTICE'],['/licenses/d3-LICENSE.txt','third_party/echarts/licenses/LICENSE-d3']]) assets[url] = { body: await readFile(resolve(root, file), 'utf8'), type: 'text/plain; charset=utf-8' };
 let code = '// Generated build. Provider credentials are runtime-only.\nconst ASSETS=' + JSON.stringify(assets) + ';\nconst SEED=' + JSON.stringify(seed) + ';\n';
-const modules = ['assets/flow-math.js','server/model.js','server/display-data.js','server/read-only.js'];
+const modules = ['assets/flow-math.js','server/model.js','server/display-data.js','server/read-only.js','server/daily-gateway.mjs'];
 if (mode === 'demo') modules.push('server/demo.js');
 for (const path of [...modules, 'gateway.js']) {
   let source = await readFile(resolve(root, 'src', path), 'utf8');

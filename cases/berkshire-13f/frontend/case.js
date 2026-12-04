@@ -35,9 +35,13 @@ function option(key, text = key) {
 }
 let calendar, index, summary, requestId = 0, playing = false, speed = 1, timer, hoverTimer, hoverKey;
 const detailState = {
-  positions: {visible:false, page:1, panel:'report-positions', pager:'hold-pager'},
-  moves: {visible:false, page:1, panel:'report-changes', pager:'move-pager'}
+  positions: {rows: byId('holdings').tBodies[0]},
+  moves: {rows: byId('moves')}
 };
+for (const [kind, state] of Object.entries(detailState)) {
+  state.scroll = byId(kind + '-scroll');
+  state.status = byId(kind + '-status');
+}
 const chart = byId('hm-return-chart'), matrix = byId('hm-matrix');
 const selected = () => calendar.quarters[index];
 const dateQuarter = day => day.slice(0,4) + 'Q' + Math.ceil(Number(day.slice(5,7))/3);
@@ -301,7 +305,7 @@ function createTimeline() {
     const x=e.clientX,y=e.clientY;
     if(playing && i>index){tooltip(key+' · 点选查看该季',x,y);return;}
     hoverTimer=setTimeout(async()=>{
-      try { const point=await view('point/'+key); if(hoverKey===key) tooltip(point.date+'\n组合 '+pct(point.cumulative[0],true)+' · B 股 '+pct(point.cumulative[1],true),x,y); }
+      try { const point=await view('point/'+key); if(hoverKey===key) tooltip(point.date+'\n组合 '+pct(point.cumulative[0],true)+' · 伯克希尔 '+pct(point.cumulative[1],true),x,y); }
       catch { if(hoverKey===key) tooltip(key+' · 点选查看该季',x,y); }
     },220);
   };
@@ -333,7 +337,7 @@ function renderMap(s) {
 }
 function renderReport(s) {
   label('position-title',s.label+' 持仓'); label('rank-caption','申报日 '+s.filed);
-  byId('quarter-head').replaceChildren(...[['申报市值',format(s.total)+' 亿美元'],['申报持仓',s.positions+' 项'],['组合季度收益',pct(s.returns[0],true)],['B 股季度收益',pct(s.returns[1],true)]].map(([k,v])=>{const d=el('div');d.append(el('small',k),el('strong',v));return d;}));
+  byId('quarter-head').replaceChildren(...[['申报市值',format(s.total)+' 亿美元'],['申报持仓',s.positions+' 项'],['组合季度收益',pct(s.returns[0],true)],['伯克希尔季度收益',pct(s.returns[1],true)]].map(([k,v])=>{const d=el('div');d.append(el('small',k),el('strong',v));return d;}));
   label('holdings-sub',s.label+' · 按季末申报市值排序');label('holdings-foot','持股数与市值按展示精度取整。');
   label('move-quarter',s.label);label('move-detail-period',s.label+' · 与上季披露记录比较');
   label('move-caption',s.movesCount?'按估算变动金额排序 · 亿美元':'本季无已核验的变动记录');
@@ -347,7 +351,7 @@ function renderReport(s) {
   const first=s.leaders[0];
   byId('overview').replaceChildren(el('h3',s.label+' 持仓回顾'),el('p','该季伯克希尔申报 '+s.positions+' 项持仓，总市值约 '+format(s.total)+' 亿美元。'+first[0]+' 位居首位，占 '+pct(first[2])+'。'),
     el('p','前五大持仓合计占 '+pct(s.top5)+'，前十五大占 '+pct(s.top15)+'。'),
-    el('p',s.returns[0]==null?'本季为收益比较的起点。':'本季度申报组合估算收益为 '+pct(s.returns[0],true)+'，同期伯克希尔 B 股为 '+pct(s.returns[1],true)+'。'));
+    el('p',s.returns[0]==null?'本季为收益比较的起点。':'本季度申报组合估算收益为 '+pct(s.returns[0],true)+'，同期伯克希尔股价涨跌幅为 '+pct(s.returns[1],true)+'。'));
   renderHistory();
 }
 function renderHistory(){
@@ -357,45 +361,71 @@ function renderHistory(){
   }));
 }
 function clearDetail(kind) {
-  const state=detailState[kind];state.page=1;state.pending=null;
-  if(kind==='positions') document.querySelector('#holdings tbody').replaceChildren(); else byId('moves').replaceChildren();
-  byId(state.pager).textContent='';
+  const state = detailState[kind];
+  state.nextPage = 1;
+  state.loading = false;
+  state.failed = false;
+  state.scroll.scrollTop = 0;
+  state.scroll.scrollLeft = 0;
+  state.rows.replaceChildren();
+  state.status.replaceChildren();
 }
-function pager(kind,page,total) {
-  const parent=byId(detailState[kind].pager), prev=button('上一页',()=>loadPage(kind,page-1)),next=button('下一页',()=>loadPage(kind,page+1));
-  prev.disabled=page===1;next.disabled=page===total;
-  parent.replaceChildren(prev,el('span',page+' / '+total),next);
+
+function positionRow([name, symbol, shares, value, weight, action, change, returnPct], rank) {
+  const row = el('tr');
+  row.append(el('td', rank), el('td', [name, symbol].filter(Boolean).join(' · ')),
+    el('td', format(shares), 'num'), el('td', format(value), 'num'), el('td', pct(weight), 'num'),
+    el('td', [action, pct(change, true)].filter(Boolean).join(' '), 'num ' + tone(action || '')),
+    el('td', pct(returnPct, true), 'num'));
+  return row;
 }
-async function loadPage(kind,page) {
-  const state=detailState[kind];
-  if (!summary || playing || !state.visible || (kind==='positions'&&!reportOpen())) return;
-  const q=summary.label, key=kind+'/'+q+'/'+page;
-  if(state.pending===key) return;
-  state.pending=key;
+
+function moveRow([name, action, value]) {
+  const entry = el('div', null, 'move-entry');
+  const title = el('div', null, 'move-entry-title');
+  title.append(el('span', action, tone(action)), el('b', name), el('span', format(value) + ' 亿美元', 'amount'));
+  entry.append(title);
+  return entry;
+}
+
+async function loadDetail(kind, retry = false) {
+  const state = detailState[kind];
+  if (!summary || playing || !state.visible || state.loading || state.failed || !state.nextPage) return;
+  const {scroll, rows, status, nextPage} = state;
+  if (!scroll.clientHeight || (kind === 'positions' && !reportOpen())) return;
+  const overflow = scroll.scrollHeight - scroll.clientHeight;
+  if (!retry && nextPage > 1 && overflow > 1 && (scroll.scrollTop <= 0 || overflow - scroll.scrollTop > 48)) return;
+
+  const token = requestId;
+  state.loading = true;
+  status.textContent = '正在加载明细…';
   try {
-    const data=await view(key);
-    if(state.pending!==key||selected()!==q) return;
-    if(kind==='positions'){
-      const table=document.querySelector('#holdings tbody');
-      table.replaceChildren(...data.rows.map(([name,sym,shares,value,w,a,ch,ret],i)=>{
-        const row=el('tr'), change=el('td',[a,pct(ch,true)].filter(Boolean).join(' '),'num '+tone(a||''));
-        row.append(el('td',(page-1)*8+i+1),el('td',[name,sym].filter(Boolean).join(' · ')),el('td',format(shares),'num'),el('td',format(value),'num'),el('td',pct(w),'num'),change,el('td',pct(ret,true),'num'));return row;
-      }));
-    } else {
-      byId('moves').replaceChildren(...data.rows.map(([name,a,v])=>{
-        const d=el('div',null,'move-entry'),h=el('div',null,'move-entry-title');h.append(el('span',a,tone(a)),el('b',name),el('span',format(v)+' 亿美元','amount'));d.append(h);return d;
-      }));
-    }
-    state.page=page;
-    if(data.rows.length)pager(kind,page,data.pages);
-    else byId(state.pager).replaceChildren();
-  } catch(e) {
-    if(state.pending!==key)return;
-    state.pending=null;
-    byId(state.pager).replaceChildren(e.message,button('重试',()=>loadPage(kind,page)));
+    const data = await view(kind + '/' + summary.label + '/' + nextPage);
+    if (token !== requestId) return;
+    const firstRank = rows.childElementCount + 1;
+    rows.append(...data.rows.map((row, i) => kind === 'positions' ? positionRow(row, firstRank + i) : moveRow(row)));
+    state.nextPage = data.rows.length && nextPage < data.pages ? nextPage + 1 : null;
+    status.textContent = state.nextPage ? '向下滚动，查看更多' : '';
+    if (!rows.childElementCount && kind === 'positions') status.textContent = '本季暂无持仓明细。';
+  } catch (error) {
+    if (token !== requestId) return;
+    state.failed = true;
+    status.replaceChildren(error.message, ' ', button('重试', () => {
+      state.failed = false;
+      scroll.focus({preventScroll: true});
+      void loadDetail(kind, true);
+    }));
+  } finally {
+    if (token === requestId) state.loading = false;
+  }
+  // Fill a resized or initially short viewport before waiting for the next scroll.
+  if (token === requestId && !state.failed && state.nextPage && scroll.scrollHeight <= scroll.clientHeight + 1) {
+    void loadDetail(kind);
   }
 }
-function loadVisible() {for(const [k,state] of Object.entries(detailState)) void loadPage(k,state.page);}
+function loadVisible() {
+  for (const kind of Object.keys(detailState)) void loadDetail(kind);
+}
 async function selectQuarter(i) {
   const token=++requestId;
   index=inside(i,calendar.quarters.length-1);
@@ -452,12 +482,15 @@ async function start(){
     events=calendar.events ?? [];
     byId('hm-marks').parentElement.hidden=!events.length;
     createTimeline();
-    const observer=new IntersectionObserver(entries=>{for(const entry of entries){
-      const k=entry.target.id==='report-positions'?'positions':'moves';
-      detailState[k].visible=entry.isIntersecting;
-      if(entry.isIntersecting)void loadPage(k,detailState[k].page);
-    }});
-    Object.values(detailState).forEach(s=>observer.observe(byId(s.panel)));
+    for (const [kind, state] of Object.entries(detailState)) {
+      const observer = new IntersectionObserver(([entry]) => {
+        state.visible = entry.isIntersecting;
+        if (state.visible) void loadDetail(kind);
+      });
+      observer.observe(state.scroll);
+      state.scroll.addEventListener('scroll', () => loadDetail(kind), {passive: true});
+      new ResizeObserver(() => loadDetail(kind)).observe(state.scroll);
+    }
     const ro=new ResizeObserver(([entry])=>{document.querySelector('.holdings-columns').style.setProperty('--left-intro-height',entry.contentRect.height+'px');});
     ro.observe(document.querySelector('.holdings-intro'));
     const target=calendar.quarters.indexOf(location.hash.slice(1));

@@ -1,123 +1,211 @@
 import { instruments } from './instruments.mjs';
 
-const byId = id => document.getElementById(id);
-const format = (value, unit, digits) => Number.isFinite(value)
-  ? new Intl.NumberFormat('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value) + unit
-  : '—';
-const chartRoot = byId('basis-chart');
-const picker = byId('instrument');
-const range = byId('range');
+const el = id => document.getElementById(id);
+const root = el('basis-chart');
+const cards = new Map();
+const snapshots = new Map();
+const pending = new Set();
+let selected = '000300.SH';
+let range = 'daily';
+let chart;
 
-function spreadValue(points) {
-  if (!Number.isFinite(points)) return '—';
-  if (points === 0) return '约 0.0 点';
-  return (points > 0 ? '+' : '') + format(points, ' 点', 1);
+function number(value, digits = 2, signed = false) {
+  if (!Number.isFinite(value)) return '—';
+  const prefix = signed && value > 0 ? '+' : '';
+  return prefix + value.toLocaleString('zh-CN', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 }
 
-function spreadLabel(points) {
-  if (!Number.isFinite(points) || points === 0) return '';
-  return points < 0 ? '（贴水）' : '（升水）';
+function withUnit(value, unit, digits, signed = false) {
+  return Number.isFinite(value) ? number(value, digits, signed) + unit : '—';
 }
 
-async function start() {
-  const chart = globalThis.echarts.init(chartRoot);
-  const cache = new Map();
-  function updateChartTheme() {
-    const dark = document.documentElement.dataset.theme === 'dark';
-    const color = dark ? '#a9bec7' : '#506461';
-    chart.setOption({
-      color: dark ? ['#79baff', '#ffaf69', '#91a4b3'] : ['#1759a8', '#b04c0b', '#748591'],
-      legend: { textStyle: { color } },
-      xAxis: { axisLabel: { color } },
-      yAxis: [{ axisLabel: { color }, splitLine: { lineStyle: { color: dark ? '#28414b' : '#e5eeeb' } } }, { axisLabel: { color } }]
-    });
-  }
-  for (const [code, { name, contract }] of Object.entries(instruments)) {
-    picker.add(new Option(`${name}（${contract}）`, code));
-  }
-  picker.value = '000300.SH';
-  picker.disabled = range.disabled = false;
-  async function render() {
-    const code = picker.value;
-    chartRoot.setAttribute('aria-busy', 'true');
-    let data = cache.get(code);
-    if (!data) {
-      byId('as-of').textContent = '正在加载基差数据';
-      for (const id of ['annual', 'spread', 'close', 'change', 'coverage']) byId(id).textContent = '—';
-      byId('spread-previous').hidden = true;
-      chart.clear();
-      try {
-        const response = await fetch('/api/basis/charts?index=' + encodeURIComponent(code));
-        if (!response.ok) throw new Error('基差数据暂不可用');
-        data = await response.json();
-        cache.set(code, data);
-      } catch {
-        if (code === picker.value) {
-          byId('as-of').textContent = '基差数据暂不可用';
-          chartRoot.setAttribute('aria-busy', 'false');
-        }
-        return;
-      }
+function spreadValue(value) {
+  return value === 0 ? '约 0.0' : number(value, 1, true);
+}
+
+function spreadState(value) {
+  if (!Number.isFinite(value)) return '';
+  if (value < 0) return '贴水';
+  if (value > 0) return '升水';
+  return '近乎平水';
+}
+
+function showSpread(element, value, includePoints = false) {
+  const state = spreadState(value);
+  element.dataset.spread = state;
+  element.textContent = includePoints && state ? state + ' ' + spreadValue(value) + ' 点' : state;
+}
+
+function drawSpark(svg, rows) {
+  const values = rows.slice(-20).map(row => row[2]);
+  const valid = values.filter(Number.isFinite);
+  if (!valid.length) return;
+  const low = Math.min(...valid);
+  const high = Math.max(...valid);
+  const points = [];
+  let previous = false;
+  values.forEach((value, index) => {
+    if (Number.isFinite(value)) {
+      const x = 2 + 96 * index / Math.max(values.length - 1, 1);
+      const y = high === low ? 15 : 27 - 24 * (value - low) / (high - low);
+      points.push((previous ? 'L' : 'M') + x.toFixed(1) + ',' + y.toFixed(1));
     }
-    if (code !== picker.value) return;
-    byId('as-of').textContent = `数据截至 ${data.date} · A 股日频`;
-    const rows = data[range.value];
-    const [latest, close, annual, spread, change] = rows.at(-1);
-    byId('annual').textContent = format(annual, '%', 2);
-    const current = byId('spread');
-    current.textContent = spreadValue(spread);
-    const label = spreadLabel(spread);
-    if (label) {
-      const state = document.createElement('span');
-      state.className = spread < 0 ? 'spread-discount' : 'spread-premium';
-      state.textContent = label;
-      current.append(state);
-    }
-    const previous = data.daily.at(-2);
-    const note = byId('spread-previous');
-    note.hidden = !Number.isFinite(spread) || !Number.isFinite(previous?.[3]);
-    if (!note.hidden) {
-      note.textContent = '上日 ' + spreadValue(previous[3]) + spreadLabel(previous[3]);
-      note.title = previous[0] + ' · 当日主力期货结算价减现货收盘价';
-    }
-    byId('close').textContent = format(close, ' 点', 1);
-    byId('change').textContent = format(change, ' 个百分点', 2);
-    const granularity = range.value === 'monthly' ? '月末采样（当月截至最新交易日）' : '交易日';
-    byId('coverage').textContent = `${rows[0][0]} 至 ${latest} · ${granularity} · F061 覆盖始于 ${data.coverage}`;
-    chart.setOption({
-      animation: false,
-      legend: { top: 0, itemWidth: 30, itemHeight: 10 },
-      tooltip: { trigger: 'axis', confine: true },
-      grid: { left: 57, right: 55, top: 47, bottom: 61 },
-      xAxis: { type: 'category', data: rows.map(row => row[0]), axisLabel: { hideOverlap: true } },
-      yAxis: [
-        { type: 'value', axisLabel: { formatter: '{value}%' } },
-        { type: 'value', scale: true, splitLine: { show: false } }
-      ],
-      dataZoom: [{ type: 'inside' }, { type: 'slider', height: 18, bottom: 8, showDataShadow: false }],
-      series: [
-        { name: '年化基差（%）', type: 'line', lineStyle: { type: 'solid', width: 2.5 }, showSymbol: false, connectNulls: false, data: rows.map(row => row[2]) },
-        { name: '现货收盘（点）', type: 'line', lineStyle: { type: 'dashed', width: 2 }, showSymbol: false, connectNulls: false, yAxisIndex: 1, data: rows.map(row => row[1]) },
-        { name: '两日变化（百分点）', type: 'bar', itemStyle: { opacity: 0.42 }, data: rows.map(row => row[4]) }
-      ]
-    }, { notMerge: true });
-    updateChartTheme();
-    chartRoot.setAttribute('aria-busy', 'false');
-  }
-  picker.addEventListener('change', render);
-  range.addEventListener('change', render);
-  window.addEventListener('ftshare:theme-change', () => {
-    if (cache.has(picker.value)) updateChartTheme();
+    previous = Number.isFinite(value);
   });
-  const observer = new ResizeObserver(() => chart.resize());
-  observer.observe(chartRoot);
-  await render();
+  svg.firstElementChild.setAttribute('d', points.join(' '));
 }
 
-try {
-  await start();
-} catch {
-  byId('as-of').textContent = '基差数据暂不可用';
-} finally {
-  chartRoot.setAttribute('aria-busy', 'false');
+function addCard(code, { name, contract }) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'market-tile';
+  button.setAttribute('aria-pressed', String(code === selected));
+  button.innerHTML = '<span class="market-head"><strong></strong><span class="market-code"></span></span>' +
+    '<span class="market-body"><span class="market-value">—</span>' +
+    '<svg aria-hidden="true" viewBox="0 0 100 30" preserveAspectRatio="none"><path fill="none" stroke="currentColor" stroke-width="1.8" vector-effect="non-scaling-stroke" stroke-linejoin="round" stroke-linecap="round"/></svg></span>' +
+    '<span class="spread-tag card-spread"></span>';
+  button.querySelector('strong').textContent = name;
+  button.querySelector('.market-code').textContent = contract;
+  button.addEventListener('click', () => {
+    selected = code;
+    for (const [id, card] of cards) card.setAttribute('aria-pressed', String(id === selected));
+    if (!snapshots.has(code) && !pending.has(code)) load(code);
+    render();
+  });
+  cards.set(code, button);
+  el('instruments').append(button);
 }
+
+function metric(id, value, unit) {
+  const cell = el(id);
+  cell.textContent = value;
+  if (value === '—') return;
+  const small = document.createElement('small');
+  small.textContent = unit;
+  cell.append(small);
+}
+
+function showRecent(rows) {
+  el('recent').replaceChildren(...rows.slice(-5).reverse().map(([date, close, annual, spread, change]) => {
+    const tr = document.createElement('tr');
+    const cells = [date, withUnit(annual, '%', 2), '',
+      withUnit(close, ' 点', 1), withUnit(change, ' 个百分点', 2, true)];
+    for (const value of cells) tr.insertCell().textContent = value;
+    showSpread(tr.cells[2], spread, true);
+    if (!Number.isFinite(spread)) tr.cells[2].textContent = '—';
+    return tr;
+  }));
+}
+
+function colors() {
+  const css = getComputedStyle(root);
+  const get = name => css.getPropertyValue('--desk-' + name).trim();
+  return {
+    color: [get('blue'), get('chart-close'), get('chart-bars')],
+    textStyle: { color: get('muted') },
+    legend: { textStyle: { color: get('muted') } },
+    tooltip: { backgroundColor: get('paper'), borderColor: get('line'), textStyle: { color: get('ink') } },
+    xAxis: { axisLabel: { color: get('muted') }, axisLine: { lineStyle: { color: get('line') } } },
+    yAxis: [{ axisLabel: { color: get('muted') }, splitLine: { lineStyle: { color: get('line'), type: 'dashed' } } },
+      { axisLabel: { color: get('muted') } }]
+  };
+}
+
+function drawChart(rows) {
+  chart.setOption({
+    animation: false,
+    legend: { left: 'center', top: 1, itemWidth: 15, itemHeight: 6, itemGap: 12, textStyle: { fontSize: 11 } },
+    tooltip: { trigger: 'axis', confine: true },
+    grid: { left: 7, right: 7, top: 34, bottom: 46, containLabel: true },
+    xAxis: { type: 'category', data: rows.map(row => row[0]), axisTick: { show: false }, axisLabel: { hideOverlap: true, fontSize: 10 } },
+    yAxis: [
+      { type: 'value', splitNumber: 4, axisLabel: { formatter: '{value}%', fontSize: 10 } },
+      { type: 'value', scale: true, splitNumber: 4, splitLine: { show: false }, axisLabel: { fontSize: 10 } }
+    ],
+    dataZoom: [{ type: 'inside' }, { type: 'slider', height: 15, bottom: 9, showDataShadow: false, brushSelect: false }],
+    series: [
+      { name: '年化基差', type: 'line', showSymbol: false, connectNulls: false, lineStyle: { width: 2.4 },
+        areaStyle: { opacity: 0.065 }, data: rows.map(row => row[2]), tooltip: { valueFormatter: v => withUnit(v, '%', 2) } },
+      { name: '现货收盘', type: 'line', yAxisIndex: 1, showSymbol: false, connectNulls: false, lineStyle: { type: 'dashed', width: 1.8 },
+        data: rows.map(row => row[1]), tooltip: { valueFormatter: v => withUnit(v, ' 点', 1) } },
+      { name: '两日变化', type: 'bar', barMaxWidth: 8, itemStyle: { opacity: 0.55 },
+        data: rows.map(row => row[4]), tooltip: { valueFormatter: v => withUnit(v, ' 个百分点', 2, true) } }
+    ]
+  }, { notMerge: true });
+  chart.setOption(colors());
+}
+
+function render() {
+  const { name, contract } = instruments[selected];
+  const data = snapshots.get(selected);
+  const loading = pending.has(selected);
+  el('detail-code').textContent = contract + ' · ' + selected;
+  el('detail-title').textContent = name + ' 基差走势';
+  el('recent-name').textContent = name + ' · 最近 5 个交易日';
+  const [, close, annual, spread, change] = data?.daily.at(-1) ?? [];
+  const previous = data?.daily.at(-2)?.[3];
+  metric('annual', number(annual), '%');
+  metric('close', number(close, 1), '点');
+  metric('change', number(change, 2, true), '个百分点');
+  metric('spread', spreadValue(spread), '点');
+  showSpread(el('spread-state'), spread);
+  el('spread').dataset.spread = spreadState(spread);
+  el('spread-previous').textContent = Number.isFinite(previous) ? '上日 ' + spreadValue(previous) + ' 点' : '';
+  el('as-of').textContent = data?.date ?? (loading ? '加载中' : '暂无数据');
+  root.setAttribute('aria-busy', String(loading));
+  el('chart-status').hidden = Boolean(data && chart);
+  el('chart-status').textContent = data ? '图表暂不可用' : loading ? '正在加载行情' : '行情暂不可用，点选指数重试';
+  showRecent(data?.daily ?? []);
+  if (!data) {
+    chart?.clear();
+    el('coverage').textContent = '—';
+    el('factor-coverage').textContent = '';
+    return;
+  }
+  let rows = range === 'monthly' ? data.monthly : data.daily;
+  if (range === '20' || range === '60') rows = rows.slice(-Number(range));
+  el('coverage').textContent = rows[0][0] + ' 至 ' + rows.at(-1)[0] + ' · ' + (range === 'monthly' ? '月末采样（当月截至最新交易日）' : rows.length + ' 个交易日');
+  el('factor-coverage').textContent = 'F061 覆盖始于 ' + data.coverage;
+  if (chart) drawChart(rows);
+}
+
+async function load(code) {
+  pending.add(code);
+  const card = cards.get(code);
+  try {
+    const response = await fetch('/api/basis/charts?index=' + encodeURIComponent(code));
+    if (!response.ok) throw Error();
+    const data = await response.json();
+    if (!data.daily?.length || !data.monthly?.length) throw Error();
+    snapshots.set(code, data);
+    card.querySelector('.market-value').textContent = withUnit(data.daily.at(-1)[2], '%', 2);
+    showSpread(card.querySelector('.card-spread'), data.daily.at(-1)[3], true);
+    card.title = '数据截至 ' + data.date;
+    drawSpark(card.querySelector('svg'), data.daily);
+  } catch {
+    card.querySelector('.market-value').textContent = '暂无数据';
+    card.title = '点选重试';
+  } finally {
+    pending.delete(code);
+    if (code === selected) render();
+  }
+}
+
+for (const [code, profile] of Object.entries(instruments)) addCard(code, profile);
+if (globalThis.echarts) {
+  chart = globalThis.echarts.init(root);
+  new ResizeObserver(() => chart.resize()).observe(root);
+  window.addEventListener('ftshare:theme-change', () => {
+    if (snapshots.has(selected)) chart.setOption(colors());
+  });
+}
+for (const button of el('ranges').querySelectorAll('button')) {
+  button.addEventListener('click', () => {
+    range = button.dataset.range;
+    for (const item of button.parentNode.children) item.setAttribute('aria-pressed', String(item === button));
+    render();
+  });
+}
+const requests = Object.keys(instruments).map(load);
+render();
+await Promise.all(requests);

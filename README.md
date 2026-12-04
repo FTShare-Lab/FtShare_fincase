@@ -1,6 +1,6 @@
 # FtShare FinCases · 金融应用案例集
 
-在浏览器里观察 A 股 ETF 的成交、申赎、波动和板块资金动向。盘中可以比较当前成交与历史同一时点的节奏，盘后可以回看资金流向，并检验份额背离信号的历史表现。看板使用 [FtShare 金融数据服务](https://ftai.chat/ftshare?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)。
+六个金融看板覆盖 A 股 ETF 成交与申赎、行业资金、波动率、股指期货基差，以及伯克希尔的季度持仓。盘中可对照历史同一分钟的成交节奏，盘后可回看资金流向和份额背离信号，跨季度可追踪伯克希尔的重仓股与调仓记录。看板使用 [FtShare 金融数据服务](https://ftai.chat/ftshare?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem)。
 
 [![main 自动检查](https://github.com/FTShare-Lab/FtShare_fincase/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/FTShare-Lab/FtShare_fincase/actions/workflows/ci.yml?query=branch%3Amain) [![最新发布版本](https://img.shields.io/github/v/release/FTShare-Lab/FtShare_fincase?label=Release)](https://github.com/FTShare-Lab/FtShare_fincase/releases/latest) [![官网浏览量，11 月 25 日至 12 月 1 日约 3,943 次](https://img.shields.io/static/v1?label=%E5%AE%98%E7%BD%91%E6%B5%8F%E8%A7%88%E9%87%8F&message=11/25%E2%80%9312/01%20%C2%B7%20%E7%BA%A6%203%2C943&color=007a78)](#浏览量口径) [![MIT 许可证](https://img.shields.io/github/license/FTShare-Lab/FtShare_fincase)](LICENSE)
 
@@ -11,11 +11,17 @@
 | 产品 | 用它观察 | 入口 |
 |---|---|---|
 | **ETF 成交与申赎** | 成交异动雷达、20／60日双基准、分钟成交与宽基净申赎 | [在线体验](https://etf.jtxaionline.com/etf/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem#radar) · [源码与部署](cases/etf/) |
+| **巴菲特持仓跟踪** | 13F 季度持仓、调仓变动及申报组合与伯克希尔股票（BRK.B）的收益比较 | [在线体验](https://etf.jtxaionline.com/cases/berkshire-13f/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [案例说明与界面源码](cases/berkshire-13f/) |
+| **板块资金动向** | 沪深行业与概念板块的分钟净流入、成分股和交易日回放 | [在线体验](https://etf.jtxaionline.com/cases/sector-flow/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与运行说明](cases/sector-flow/) |
 | **VIX 波动与资金** | 六组 VIX 内测数据、ETF 价格与净申赎 | [在线体验](https://etf.jtxaionline.com/vix/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [产品介绍](cases/vix/)（目前只公开产品入口） |
 | **股指期货基差监测** | 四个股指的年化基差、期现点差与指数走势 | [在线体验](https://etf.jtxaionline.com/basis/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [源码与说明](cases/basis/) · 内测数据 · FtShare 数据接口即将上线，敬请期待 |
 | **宽基 ETF 份额背离信号** | 62 只 ETF 的日频净申赎、资金流全景与背离信号检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算说明](cases/etf-divergence/) |
-| **板块资金动向** | 沪深行业与概念板块的分钟净流入、成分股和交易日回放 | [在线体验](https://etf.jtxaionline.com/cases/sector-flow/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与运行说明](cases/sector-flow/) |
-| **巴菲特持仓跟踪** | 13F 季度持仓、调仓变动及申报组合与伯克希尔 B 股的收益比较 | [在线体验](https://etf.jtxaionline.com/cases/berkshire-13f/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [案例说明与界面源码](cases/berkshire-13f/) |
+
+## v0.3.0 更新
+
+- 巴菲特持仓热图支持 4 倍播放。时间轴上下两侧标记重要事件，持仓与季度变动明细可在卡片内连续滚动。
+- 板块资金看板优先展示最近有分钟行情的交易日。当日数据到达后会自动切回，手动选中的历史日期会保留。
+- ETF 成交与申赎看板可直接读取后台校验过的日频展示快照。价格和净申赎各自标注有效日期，访客打开页面只读取已发布结果。
 
 ## 盘中怎样读成交图
 
@@ -47,7 +53,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 - `cases/vix/` 目前只公开 VIX 产品入口和说明。
 - `cases/basis/` 存放股指期货基差看板与合成样例。
 - `cases/etf-divergence/` 存放宽基 ETF 份额背离看板及数据核验脚本。
-- `cases/sector-flow/` 提供板块看板的数据口径与接入说明。
+- `cases/sector-flow/` 存放板块看板的分钟采集、界面源码与接入说明。
 - `cases/berkshire-13f/` 存放巴菲特看板的界面源码与计算口径。
 - `cases/workbench/` 存放本地示例和 Agent API 实现。
 
@@ -61,7 +67,7 @@ ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目
 
 **本地演示**
 
-ETF 使用仓库内的演示数据，用于验证页面与打包。
+首次构建在本机生成演示数据，供验证页面与打包使用。
 
 ```sh
 npm --prefix cases/etf ci
@@ -71,7 +77,7 @@ FTSHARE_LOCAL_DEMO=1 node scripts/stage-case-library-pages.mjs --vix "$VIX_STAGE
 
 **正式构建**
 
-使用经核验的 FtShare 实际数据。先导出环境变量 `FTSHARE_SEED_FILE`、`FTSHARE_DIVERGENCE_SNAPSHOT` 和 `FTSHARE_BASIS_PROJECTION`，依次指向从归档恢复的 ETF 快照（JSON）、ETF 背离行情投影和基差图表数据。板块看板通过 `FTSHARE_SECTOR_FRONTEND` 指定前端目录。请为这些输入和 `VIX_STAGE_DIR` 使用绝对路径。
+使用经核验的 FtShare 实际数据。先导出环境变量 `FTSHARE_SEED_FILE`、`FTSHARE_DIVERGENCE_SNAPSHOT` 和 `FTSHARE_BASIS_PROJECTION`，依次指向从归档恢复的 ETF 快照（JSON）、ETF 背离行情投影和基差图表数据。板块看板使用仓库内的绘图与交互代码。请为这些输入和 `VIX_STAGE_DIR` 使用绝对路径。
 
 ```sh
 npm --prefix cases/etf ci
@@ -85,7 +91,7 @@ FTSHARE_LOCAL_DEMO=0 node scripts/stage-case-library-pages.mjs --vix "$VIX_STAGE
 
 维护者日常改动统一提交到 [test 分支](https://github.com/FTShare-Lab/FtShare_fincase/tree/test)，推送后自动运行检查。准备发布时，从 `test` 向 `main` 提交 PR，检查通过后以合并提交（Create a merge commit）合入，再将 `test` 快进到 `main`，继续复用。
 
-`main` 保存正式版源码。合并 PR 后，新页面和代码仍需在本机预览验收。维护者单独批准该预览版本后，正式站才采用它。FtShare 日频数据在本机自动采集和归档。内网数据按授权导入，在本机记录来源和交易日。当前日频采集与正式站发布是独立操作。行情日期和覆盖范围以各看板标注为准。
+`main` 保存正式版源码。合并 PR 后，新页面和代码仍需在本机预览验收。维护者单独批准该预览版本后，正式站才采用它。FtShare 日频数据在本机自动采集和归档。内网数据按授权导入，在本机记录来源和交易日。ETF 成交与申赎的授权采集任务在快照通过校验后自动同步，再从正式站读回核对；失败会重试。各看板按自己的数据来源和出数时间更新。行情日期和覆盖范围以各看板标注为准。
 
 ## 参与贡献
 
