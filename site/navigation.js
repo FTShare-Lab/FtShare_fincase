@@ -98,129 +98,125 @@ if (chapters.length) {
   scheduleChapterUpdate();
 }
 
-function setupCaseDirectory() {
-  const side = document.getElementById('ft-side');
-  const button = side?.querySelector('.nav-toggle');
-  if (!button) return;
-  button.hidden = false;
-  const desktop = window.matchMedia('(min-width: 941px)');
-  const phone = window.matchMedia('(max-width: 660px)');
-  const cases = side.querySelectorAll('.ft-case-link');
-  const chapters = side.querySelector('.ft-case-chapters');
-  if (chapters) {
-    const original = chapters.parentElement;
-    const row = document.createElement('li');
-    row.className = 'ft-mobile-chapters';
-    function placeChapters() {
-      if (desktop.matches) {
-        original.append(chapters);
-        row.remove();
-      } else {
-        side.querySelector('#case-directory').append(row);
-        row.append(chapters);
-      }
-    }
-    placeChapters();
-    desktop.addEventListener('change', placeChapters);
+const side = document.querySelector('.ft-side');
+if (side) {
+  const title = side.querySelector('.ft-side-title');
+  const menu = side.querySelector('.ft-side-cases');
+  const small = matchMedia('(max-width:940px)');
+  const toggle = document.createElement('button');
+  toggle.type = 'button'; toggle.className = 'directory-toggle';
+  menu.id = 'case-directory'; toggle.setAttribute('aria-controls',menu.id);
+  toggle.innerHTML = '<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path class="fold-chevron" d="m16.5 9-3 3 3 3"/></svg>';
+  const selectedLabel = document.createElement('span');
+  toggle.append(selectedLabel);
+  title.append(toggle);
+  function fold(closed) {
+    document.body.toggleAttribute('data-directory-closed',closed);
+    menu.hidden = closed && small.matches;
+    selectedLabel.textContent = closed && small.matches ? (menu.querySelector('[aria-current="page"]')?.textContent.trim() || '') : '';
+    selectedLabel.hidden = !selectedLabel.textContent;
+    toggle.setAttribute('aria-expanded',String(!closed));
+    toggle.setAttribute('aria-label',closed?'展开金融案例':'收起金融案例');
+    requestAnimationFrame(()=>window.dispatchEvent(new Event('resize')));
   }
-  function updateLinkNames() {
-    for (const link of cases) {
-      const fullName = link.querySelector('.case-full-name').textContent.trim();
-      const name = phone.matches ? link.querySelector('.case-short-name').textContent : fullName;
-      link.setAttribute('aria-label', name);
-      if (name === fullName) link.removeAttribute('aria-description');
-      else link.setAttribute('aria-description', fullName);
-    }
-  }
-  updateLinkNames();
-  phone.addEventListener('change', updateLinkNames);
-  const tip = document.createElement('div');
-  tip.id = 'sidebar-label-tip';
-  tip.hidden = true;
-  tip.setAttribute('aria-hidden', 'true');
-  document.body.append(tip);
-
-  function hideTip() { tip.hidden = true; }
-  function showTip(target) {
-    hideTip();
-    if (!target || !desktop.matches) return;
-    if (target !== button && !document.body.hasAttribute('data-nav-folded')) return;
-    const bounds = target.getBoundingClientRect();
-    tip.textContent = target.getAttribute('aria-label');
-    tip.hidden = false;
-    tip.style.left = (side.getBoundingClientRect().right + 5) + 'px';
-    tip.style.top = Math.max(4, Math.min(innerHeight - tip.offsetHeight - 4,
-      bounds.top + (bounds.height - tip.offsetHeight) / 2)) + 'px';
-  }
-  const buttonText = button.querySelector('.nav-toggle-label');
-  function updateSelectedLabel() {
-    const current = side.querySelector('.ft-case-link[aria-current="page"]');
-    buttonText.textContent = current?.querySelector('.case-short-name')?.textContent || '展开导航';
-    const folded = button.getAttribute('aria-expanded') === 'false';
-    button.setAttribute('aria-label', folded && current && !desktop.matches
-      ? '展开导航，当前为' + buttonText.textContent
-      : folded ? '展开导航' : '收起导航');
-  }
-  let foldedBySelection = false;
-  function setExpanded(expanded, bySelection = false) {
-    foldedBySelection = bySelection;
-    document.body.toggleAttribute('data-nav-folded', !expanded);
-    button.setAttribute('aria-expanded', String(expanded));
-    updateSelectedLabel();
-    hideTip();
-    // Canvas charts on older case pages measure their container on resize.
-    requestAnimationFrame(() => window.dispatchEvent(new Event('resize')));
-  }
-  button.addEventListener('click', () => {
-    const open = button.getAttribute('aria-expanded') === 'false';
-    setExpanded(open);
-    if (open && !desktop.matches) {
-      const selected = side.querySelector('.ft-case-link[aria-current="page"]');
-      const list = side.querySelector('#case-directory');
-      if (selected && list.scrollHeight > list.clientHeight) {
-        const bounds = list.getBoundingClientRect();
-        const item = selected.getBoundingClientRect();
-        if (item.top < bounds.top) list.scrollTop += item.top - bounds.top;
-        else if (item.bottom > bounds.bottom) list.scrollTop += item.bottom - bounds.bottom;
-      }
-    }
+  let initial = false;
+  try {
+    initial = small.matches && sessionStorage.getItem('ftshare.case.destination') === location.pathname;
+    sessionStorage.removeItem('ftshare.case.destination');
+  } catch {}
+  fold(initial);
+  toggle.onclick=()=>fold(toggle.getAttribute('aria-expanded') === 'true');
+  menu.addEventListener('click',event=>{
+    const link=event.target.closest('.ft-case-link');
+    if (!link || !small.matches || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+    try {sessionStorage.setItem('ftshare.case.destination',new URL(link.href).pathname);} catch {}
+    fold(true);
   });
-  desktop.addEventListener('change', () => {
-    if (desktop.matches && foldedBySelection) setExpanded(true);
-    else updateSelectedLabel();
-  });
-
-  const url = new URL(location.href);
-  if (url.searchParams.get('case-nav') === 'picked') {
-    url.searchParams.delete('case-nav');
-    history.replaceState(history.state, '', url);
-    if (!desktop.matches) setExpanded(false, true);
-  }
-  side.addEventListener('click', event => {
-    const link = event.target.closest('.ft-case-link');
-    if (!link || desktop.matches || event.defaultPrevented || event.button !== 0 ||
-        event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ||
-        (link.target && link.target !== '_self')) return;
-    const next = new URL(link.href);
-    if (next.origin !== location.origin) return;
-    event.preventDefault();
-    if (link.hasAttribute('aria-current') && next.pathname === location.pathname) {
-      setExpanded(false, true);
-      button.focus({preventScroll:true});
-    } else {
-      next.searchParams.set('case-nav','picked');
-      location.assign(next.href);
-    }
-  });
-  updateSelectedLabel();
-  const item = target => target instanceof Element && target.closest('.ft-case-link, .nav-toggle');
-  side.addEventListener('pointerover', e => { if (e.pointerType === 'mouse') showTip(item(e.target)); });
-  side.addEventListener('pointerout', e => { if (item(e.target) !== item(e.relatedTarget)) hideTip(); });
-  side.addEventListener('focusin', e => showTip(item(e.target)));
-  side.addEventListener('focusout', hideTip);
-  window.addEventListener('resize', hideTip);
-  window.addEventListener('scroll', hideTip, { capture: true, passive: true });
-  window.addEventListener('keydown', e => { if (e.key === 'Escape') hideTip(); });
-  window.addEventListener('pageshow', e => { if (e.persisted) setExpanded(true); });
+  small.addEventListener('change',()=>fold(false));
+  window.addEventListener('pageshow',e=>{if(e.persisted) fold(false);});
 }
-setupCaseDirectory();
+
+function setupSidebarResize(sidebar) {
+  if (!sidebar) return;
+  const key = 'ftshare.caseSidebar.width';
+  const defaultWidth = 240, minimum = 180;
+  const desktop = matchMedia('(min-width: 941px)');
+  const maximum = () => Math.min(420, Math.floor(document.documentElement.clientWidth * 0.36));
+  let preferred = defaultWidth, drag = null, frame = 0;
+  try {
+    const stored = Number(localStorage.getItem(key));
+    if (Number.isFinite(stored) && stored >= minimum && stored <= 420) preferred = stored;
+  } catch {}
+
+  const grip = document.createElement('div');
+  grip.className = 'ft-side-resizer';
+  grip.tabIndex = 0;
+  grip.setAttribute('role', 'separator');
+  grip.setAttribute('aria-orientation', 'vertical');
+  grip.setAttribute('aria-label', '调整导航栏宽度');
+  grip.setAttribute('aria-controls', sidebar.id);
+  grip.setAttribute('aria-valuemin', String(minimum));
+  grip.title = '拖动调整宽度，双击恢复默认宽度';
+  sidebar.append(grip);
+
+  function render() {
+    if (!desktop.matches) return;
+    const width = Math.min(maximum(), Math.max(minimum, Math.round(preferred)));
+    sidebar.parentElement.style.setProperty('--ft-sidebar-width', width + 'px');
+    grip.setAttribute('aria-valuemax', String(maximum()));
+    grip.setAttribute('aria-valuenow', String(width));
+    grip.setAttribute('aria-valuetext', width + ' 像素');
+  }
+  function setWidth(width) {
+    preferred = Math.min(maximum(), Math.max(minimum, Math.round(width)));
+    render();
+    // Redraw dashboards that measure their canvases on window resize.
+    if (!frame) frame = requestAnimationFrame(() => {
+      frame = 0;
+      window.dispatchEvent(new Event('resize'));
+    });
+  }
+  function save() {
+    try { localStorage.setItem(key, String(preferred)); } catch {}
+  }
+  function finish(commit) {
+    if (!drag) return;
+    const previous = drag;
+    drag = null;
+    if (!commit) setWidth(previous.preferred);
+    else save();
+    document.body.removeAttribute('data-resizing-sidebar');
+    if (grip.hasPointerCapture(previous.id)) grip.releasePointerCapture(previous.id);
+  }
+  grip.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0 || drag) return;
+    drag = {id:event.pointerId, x:event.clientX, width:sidebar.getBoundingClientRect().width, preferred};
+    grip.setPointerCapture(event.pointerId);
+    document.body.setAttribute('data-resizing-sidebar', '');
+    event.preventDefault();
+    grip.focus({preventScroll:true});
+  });
+  grip.addEventListener('pointermove', event => {
+    if (drag?.id === event.pointerId) setWidth(drag.width + event.clientX - drag.x);
+  });
+  grip.addEventListener('pointerup', event => {
+    if (drag?.id === event.pointerId) finish(true);
+  });
+  grip.addEventListener('lostpointercapture', () => finish(false));
+  grip.addEventListener('pointercancel', () => finish(false));
+  grip.addEventListener('dblclick', () => { setWidth(defaultWidth); save(); });
+  grip.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && drag) { finish(false); return; }
+    const width = Number(grip.getAttribute('aria-valuenow'));
+    const widths = {ArrowLeft:width-10, ArrowRight:width+10, Home:minimum, End:maximum()};
+    if (!Object.hasOwn(widths, event.key)) return;
+    event.preventDefault();
+    setWidth(widths[event.key]);
+    save();
+  });
+  desktop.addEventListener('change', () => { if (!desktop.matches) finish(false); render(); });
+  window.addEventListener('resize', render);
+  window.addEventListener('pagehide', () => finish(false));
+  render();
+}
+setupSidebarResize(document.querySelector('aside.ft-side'));
