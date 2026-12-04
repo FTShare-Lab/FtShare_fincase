@@ -4,6 +4,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addSiteNavigation, copyNavigationAssets, escapeHtml } from './lib/site-navigation.mjs';
 import { loadCommunityCases } from './lib/community-cases.mjs';
+import { renderOpinionMap } from './render-opinion-map.mjs';
 
 const repository = 'https://github.com/FTShare-Lab/FtShare_fincase';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -174,14 +175,22 @@ export async function buildCaseLibrary(output, {
     const source = join(root, 'cases/kol-opinion-map/frontend');
     const target = join(output, opinion.entry);
     await mkdir(target, { recursive: true });
-    const html = await readFile(join(source, 'index.html'), 'utf8');
-    await writeFile(join(target, 'index.html'), addSiteNavigation(html, opinion.id, cases, opinion.id));
-    await copyFile(join(source, 'board-data.js'), join(target, 'board-data.js'));
+    const raw = await readFile(join(source, 'board-data.js'), 'utf8');
+    const match = /^\s*window\.BOARD\s*=\s*(\{[\s\S]*\})\s*;?\s*$/.exec(raw);
+    if (!match) throw new Error('Invalid opinion snapshot assignment');
+    const page = await renderOpinionMap(cases, JSON.parse(match[1]));
+    await writeFile(join(target, 'index.html'), page);
   }
   return cases;
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const cases = await buildCaseLibrary(join(root, 'dist/case-library'), { localDemo: true });
-  console.log(`Built ${cases.length} FtShare cases in dist/case-library`);
+  if (process.argv[2] === '--opinion-candidate') {
+    const [input, output] = process.argv.slice(3);
+    const board = JSON.parse(await readFile(input, 'utf8'));
+    await writeFile(output, await renderOpinionMap(await readCaseRegistry(), board));
+  } else {
+    const cases = await buildCaseLibrary(join(root, 'dist/case-library'), { localDemo: true });
+    console.log(`Built ${cases.length} FtShare cases in dist/case-library`);
+  }
 }

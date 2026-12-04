@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { divergenceDaily } from '../../scripts/lib/divergence-display.mjs';
+import { families, indexes } from './scripts/snapshot-schema.mjs';
 import { compute } from './site/signal.mjs';
 import { analyzeSample, createSample } from './site/sample.mjs';
 import { analyzeMarket } from './site/study.mjs';
@@ -175,4 +177,45 @@ test('all three case pages render and respond to their main controls', async () 
       else delete globalThis[key];
     }
   }
+});
+
+test('daily chart reads accept validated updates and fall back on stale, damaged or unavailable data', async () => {
+  const x = ['2026-01-05', '2026-01-06'];
+  const values = [1, 2];
+  const series = keys => Object.fromEntries(keys.map(key => [key, values]));
+  const base = {
+    schema: 1,
+    source: {
+      provider: 'FtShare', kind: 'api', digest: 'a'.repeat(64), marketDate: x[1], flowDate: x[1],
+      retrievedAt: '2026-01-07T01:00:00Z', refreshWindow: { start: x[0], end: x[1] },
+      reportedStart: x[0], observedDays: 2, completeDays: 2, fundCount: 1
+    },
+    engine: { x, sse_t150: values, ...series(indexes.map(symbol => 'idx_' + symbol.slice(0, 6))),
+      ...series(['all', ...families].map(name => 'fr_' + name)) },
+    overview: { x, total: values, sse: values, coverage: { valid: [1, 1], expected: [1, 1] },
+      meta: [{ code: '510300.SH', name: '示例', family: '沪深300', track: '000300', inception: x[0], aum_last: null, aum_date: null }],
+      flows: series(families), topIn: [], topOut: [] }
+  };
+  const latest = structuredClone(base);
+  latest.source.retrievedAt = '2026-01-07T02:00:00Z';
+  const get = value => ({ get: async (key, options) => {
+    assert.equal(key, 'divergence:daily:display:v1');
+    assert.equal(options.type, 'json');
+    return value;
+  } });
+  const request = new Request('https://example.org/api/divergence/charts');
+  const updated = await divergenceDaily(request, get(latest), base);
+  assert.equal(updated.headers.get('x-ftshare-daily-source'), 'published');
+  assert.deepEqual(await updated.json(), validateMarketSnapshot(latest));
+  const invalid = structuredClone(latest);
+  invalid.overview.total = [];
+  for (const store of [get(base), get(invalid), get(null), { get: async () => { throw new Error('unavailable'); } }]) {
+    const fallback = await divergenceDaily(request, store, latest);
+    assert.equal(fallback.headers.get('x-ftshare-daily-source'), 'embedded');
+    assert.deepEqual(await fallback.json(), latest);
+  }
+  assert.equal((await divergenceDaily(request, get(null), null)).status, 404);
+  const head = await divergenceDaily(new Request(request, { method: 'HEAD' }), get(latest), null);
+  assert.equal(head.status, 200);
+  assert.equal(await head.text(), '');
 });

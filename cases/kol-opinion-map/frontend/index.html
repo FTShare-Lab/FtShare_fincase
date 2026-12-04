@@ -486,6 +486,17 @@
 </style>
 <script>
 (function(){
+  if (window !== parent) {
+    const root = document.documentElement;
+    root.classList.add('ft-embedded');
+    root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    window.addEventListener('message', event => {
+      if (event.source !== parent || event.data?.type !== 'ftshare:theme') return;
+      if (event.data.mode === 'dark' || event.data.mode === 'light') root.dataset.theme = event.data.mode;
+    });
+    parent.postMessage({type:'ftshare:theme-ready'}, '*');
+    return;
+  }
   var mq = window.matchMedia('(prefers-color-scheme: dark)');
   function apply(mode){
     var t = mode === 'system' ? (mq.matches ? 'dark' : 'light') : mode;
@@ -510,7 +521,11 @@
   });
 })();
 </script>
-</head>
+<style>html{overflow-x:clip}body{max-width:100%;overflow-x:clip}</style><style>:root{--paper:#f5f6f8;--paper-screen:#f5f6f8;--card:#fff;--ink:#1c2531;--body:#1c2531;--secondary:#515d6e;--muted:#515d6e;--line:#dce1e7;--line-screen:#dce1e7;--line-strong:#515d6e;--grey:#dce1e7;--grey-1:#e9edf2;--accent:#1941c2;--accent-hover:#254ede;--accent-soft:#e7edff;--focus-ring:#254ede;}:root[data-theme="dark"]{--paper:#09171f;--paper-screen:#09171f;--card:#12212e;--ink:#e2f0ed;--body:#e2f0ed;--secondary:#afc4c7;--muted:#afc4c7;--line:#2a434b;--line-screen:#2a434b;--line-strong:#afc4c7;--grey:#263c46;--grey-1:#1e3140;--accent:#a6bbff;--accent-hover:#a6bbff;--accent-soft:#213654;--focus-ring:#a6bbff;}
+.ft-embedded .theme-switch{display:none}
+.topbar{background:var(--card);border-color:var(--line)}
+:root[data-theme="dark"] .quote:hover{background:var(--grey-1)}
+</style></head>
 <body>
 
 <div class="topbar">
@@ -584,12 +599,7 @@
 
 <div class="pool-tip-global" id="poolTip" aria-hidden="true"></div>
 
-<script>
-(function(){
-  var d = new URLSearchParams(location.search).get('date') || '';
-  document.write('<script src="./board-data.js' + (d ? '?date=' + encodeURIComponent(d) : '') + '"><\/script>');
-})();
-</script>
+<script src="./board-data.js"></script>
 <script>
 window.PEOPLE = (window.BOARD && window.BOARD.anchors) || {};
 function AV(q){

@@ -94,15 +94,7 @@ def prepare():
     (TMP/'kol-board.json').write_bytes(body)
     (TMP/'kol-meta.json').write_text(json.dumps({'x-merge-sha':sha,'x-pr':str(pr['number']),
             'x-merged-at':pr['merged_at'],'x-snapshot-updated':updated}))
-    shell=fetch(PAGE).decode()
-    f=FRAME.search(shell)
-    require(f and shell.count('srcdoc="')==1 and 'ftshare:theme-ready' in shell,'Unknown presentation')
-    child=html.unescape(f[1])
-    slot=SLOT.search(child)
-    require(slot and len(SLOT.findall(child))==1,'Unknown data slot')
-    data=body.decode().replace('<',r'\u003c').replace('>',r'\u003e')
-    child=child[:slot.start(1)]+data+child[slot.end(1):]
-    (TMP/'kol-candidate.html').write_text(shell[:f.start(1)]+html.escape(child,quote=True)+shell[f.end(1):])
+    cmd('node', 'scripts/build-case-library.mjs', '--opinion-candidate', str(TMP/'kol-board.json'), str(TMP/'kol-candidate.html'))
     print('Validated PR',pr['number'],board['meta']['date'],len(board['topics']),'topics')
 
 
