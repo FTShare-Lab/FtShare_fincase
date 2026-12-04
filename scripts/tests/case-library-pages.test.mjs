@@ -203,10 +203,12 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.equal((html.match(/data-ft-theme-toggle/g) ?? []).length, 1);
     assert.doesNotMatch(html, /data-theme-choice=|id="theme"/);
     const sidebar = html.match(/<aside class="ft-side"[\s\S]+?<\/aside>/)?.[0];
+    assert.match(sidebar, /aria-controls="case-directory" aria-expanded="true"/);
+    assert.match(sidebar, /<ul id="case-directory" /);
     assert.ok(sidebar);
     assert.match(sidebar, /<h2 class="ft-side-title">金融案例<\/h2>/);
     assert.deepEqual([...sidebar.matchAll(/class="ft-case-link" href="([^"]+)"/g)].map(match => match[1]), caseRoutes);
-    assert.equal(sidebar.match(/href="([^"]+)" aria-current="page"/)?.[1], caseRoutes.includes(active) ? active : undefined);
+    assert.equal(sidebar.match(/class="ft-case-link" href="([^"]+)"[^>]* aria-current="page"/)?.[1], caseRoutes.includes(active) ? active : undefined);
     assert.doesNotMatch(sidebar, /开源社区|href="\/contribute\/"/);
     assert.match(html, /href="\/library\/navigation.css"/);
     assert.equal((html.match(/体验 FtShare/g) ?? []).length, 1);

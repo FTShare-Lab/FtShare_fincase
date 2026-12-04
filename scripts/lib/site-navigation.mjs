@@ -17,6 +17,28 @@ const chartDirectories = {
 const characters = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 export const escapeHtml = value => value.replace(/[&<>"']/g, character => characters[character]);
 
+const caseIcons = {
+  "/etf/": "<path d=\"M4 19V9m5 10V5m5 14v-7m5 7V8\"/>",
+  "/vix/": "<path d=\"M2.5 13H7l3-8 4 14 3-8 1.5 2h3\"/>",
+  "/basis/": "<path d=\"M3 15l5-6 5 2 8-7M3 20l5-5 5 2 8-6\"/>",
+  "/cases/etf-divergence/": "<path d=\"M4 12h5l8-7h3m-3-2 3 2-2 3M9 12l8 7h3m-3-3 3 3-3 2\"/>",
+  "/cases/sector-flow/": "<rect x=\"3\" y=\"4\" width=\"8\" height=\"7\" rx=\"1.6\"/><rect x=\"14\" y=\"4\" width=\"7\" height=\"11\" rx=\"1.6\"/><rect x=\"3\" y=\"14\" width=\"8\" height=\"6\" rx=\"1.6\"/><path d=\"M14 19h7\"/>",
+  "/cases/berkshire-13f/": "<path d=\"M6 3h8l4 4v14H6zM14 3v5h4M9 12h6m-6 4h6\"/>"
+};
+const shortNames = {
+  "ETF 成交与申赎": "ETF 成交申赎",
+  "VIX 波动与资金": "VIX 波动资金",
+  "宽基 ETF 份额背离": "宽基份额背离",
+  "巴菲特 · 伯克希尔 13F": "巴菲特 13F"
+};
+const genericIcon = '<rect x="3" y="3" width="18" height="18" rx="3"/><path d="M7 16v-4m5 4V7m5 9v-6"/>';
+export const directoryHeading = `<div class="nav-heading"><h2 class="ft-side-title">金融案例</h2><button type="button" class="nav-toggle" hidden aria-controls="case-directory" aria-expanded="true" aria-label="收起导航"><svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="4" width="18" height="16" rx="2.5"/><path d="M9 4v16"/><path class="fold-chevron" d="m16.5 9-3 3 3 3"/></svg><span class="nav-toggle-label">展开导航</span></button></div>`;
+
+export function caseLinkContent(entry, title) {
+  const icon = caseIcons[entry] ?? genericIcon;
+  return `<svg class="nav-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${icon}</svg><span class="case-full-name">${escapeHtml(title)}</span><span class="case-short-name">${escapeHtml(shortNames[title] ?? title)}</span>`;
+}
+
 export function addSiteNavigation(html, section, cases, activeCaseId) {
   const side = cases.length > 0;
   const current = isCurrent => isCurrent ? ' aria-current="page"' : '';
@@ -65,18 +87,18 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
   </header>`;
   const caseGroup = kind => cases.filter(item => item.kind === kind).map(item => {
     const selected = item.id === activeCaseId;
-    const title = escapeHtml(item.navTitle ?? item.title);
+    const title = item.navTitle ?? item.title;
     const chapters = selected && chartLinks ? `<div class="ft-case-chapters">${chartLinks}</div>` : '';
-    return `<li class="ft-side-case"><a class="ft-case-link" href="${item.entry}"${current(selected)}>
-      <span>${title}</span>${kind === 'community' ? `<small>${escapeHtml(item.author)}</small>` : ''}</a>${chapters}</li>`;
+    return `<li class="ft-side-case"><a class="ft-case-link" href="${item.entry}" aria-label="${escapeHtml(title)}"${current(selected)}>
+      ${caseLinkContent(item.entry, title)}${kind === 'community' ? `<small>${escapeHtml(item.author)}</small>` : ''}</a>${chapters}</li>`;
   }).join('\n');
   const community = caseGroup('community');
   const sidebar = `<aside class="ft-side" id="ft-side" aria-label="金融案例">
     <div class="ft-side-panel">
       <div class="ft-side-scroll">
         <nav aria-label="站点导航">
-          <h2 class="ft-side-title">金融案例</h2>
-          <ul class="ft-side-cases" aria-label="金融案例">
+          ${directoryHeading}
+          <ul id="case-directory" class="ft-side-cases" aria-label="金融案例">
             ${caseGroup('local')}
             ${community}
           </ul>
