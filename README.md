@@ -16,6 +16,7 @@
 | **宽基 ETF 份额背离信号** | 62 只 ETF 的日频净申赎、资金流全景与背离信号检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算说明](cases/etf-divergence/) |
 | **板块资金动向** | 沪深行业与概念板块的分钟净流入、成分股和交易日回放 | [在线体验](https://etf.jtxaionline.com/cases/sector-flow/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与运行说明](cases/sector-flow/) |
 | **巴菲特持仓跟踪** | 13F 季度持仓、调仓变动及申报组合与伯克希尔 B 股的收益比较 | [在线体验](https://etf.jtxaionline.com/cases/berkshire-13f/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [案例说明与界面源码](cases/berkshire-13f/) |
+| **主播观点地图** | 当天话题级的多空人数、一致度与分歧度、热度与时段分布 | [在线体验](https://etf.jtxaionline.com/cases/kol-opinion-map/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [案例说明与界面源码](cases/kol-opinion-map/) |
 
 ## 盘中怎样读成交图
 
@@ -49,6 +50,7 @@ ETF 看板打开即显示完整图框，数据在图内加载；支持历史对�
 - `cases/etf-divergence/` 存放宽基 ETF 份额背离看板及数据核验脚本。
 - `cases/sector-flow/` 提供板块看板的数据口径与接入说明。
 - `cases/berkshire-13f/` 存放巴菲特看板的界面源码与计算口径。
+- `cases/kol-opinion-map/` 存放主播观点地图的界面源码与口径说明。
 - `cases/workbench/` 存放本地示例和 Agent API 实现。
 
 ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目录改为 `cases/etf`，构建命令与输出目录不变。

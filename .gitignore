@@ -50,3 +50,10 @@ cases/berkshire-13f/**
 !cases/berkshire-13f/frontend/case.js
 !cases/berkshire-13f/frontend/holdings-map.css
 !cases/berkshire-13f/frontend/index.html
+
+# The reviewed interface and the daily snapshot belong in the public opinion-map case.
+cases/kol-opinion-map/**
+!cases/kol-opinion-map/README.md
+!cases/kol-opinion-map/frontend/
+!cases/kol-opinion-map/frontend/index.html
+!cases/kol-opinion-map/frontend/board-data.js

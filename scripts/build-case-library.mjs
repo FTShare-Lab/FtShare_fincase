@@ -168,6 +168,15 @@ export async function buildCaseLibrary(output, {
     await Promise.all(['case.js', 'holdings-map.css'].map(name =>
       copyFile(join(source, name), join(target, name))));
   }
+  const opinion = cases.find(item => item.id === 'kol-opinion-map');
+  if (opinion) {
+    const source = join(root, 'cases/kol-opinion-map/frontend');
+    const target = join(output, opinion.entry);
+    await mkdir(target, { recursive: true });
+    const html = await readFile(join(source, 'index.html'), 'utf8');
+    await writeFile(join(target, 'index.html'), addSiteNavigation(html, opinion.id, cases, opinion.id));
+    await copyFile(join(source, 'board-data.js'), join(target, 'board-data.js'));
+  }
   return cases;
 }
 
