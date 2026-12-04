@@ -318,7 +318,7 @@
 [hidden]{display:none!important}
 
 /* Align the heading to the quarter dots, including when the labels wrap onto more lanes. */
-.event-row { --axis-center: 34.5px; --event-ink:#714616; --event-edge:#bc9862; --event-bg:#fcf7ed; padding-bottom:6px; }
+.event-row { --axis-center: 34.5px; --event-ink:#714616; --event-edge:#bc9862; --event-bg:#fcf7ed; padding-block:4px 10px; }
 .event-row .event-heading { grid-column:1; grid-row:1; align-self:end; transform:translateY(calc(50% - var(--axis-center))); display:flex; align-items:center; gap:8px; margin:0; color:var(--ink-1); white-space:nowrap; font:720 17px/1.15 system-ui,sans-serif; }
 .event-heading::before { content:""; width:4px; height:1em; background:#986423; border-radius:2px; }
 #hm-marks { position:relative; grid-column:2; grid-row:1; min-width:0; height:72px; padding:0; touch-action:pan-y; cursor:crosshair; }
@@ -328,7 +328,7 @@
 .event-dot.active { background:var(--series-1); border-color:var(--series-1); box-shadow:0 0 0 2px var(--band); }
 .event-stem { position:absolute; bottom:var(--axis-center); height:11px; width:1px; background:var(--event-edge); pointer-events:none; }
 #holdings-map .event-pin,#holdings-map .event-hit { position:absolute; z-index:1; box-sizing:border-box; }
-#holdings-map .event-pin { bottom:calc(var(--axis-center) + 11px); height:22px; white-space:nowrap; padding:1px 6px; border:1px solid var(--event-edge); border-radius:5px; background:var(--event-bg); color:var(--event-ink); font:600 11px/1.4 system-ui,sans-serif; }
+#holdings-map .event-pin { bottom:calc(var(--axis-center) + 11px); height:22px; white-space:nowrap; padding:1px 6px; border:1px solid var(--event-edge); border-radius:5px; background:var(--event-bg); color:var(--event-ink); font:600 10px/1.4 system-ui,sans-serif; }
 #holdings-map .event-hit { font-size:0; overflow:hidden; bottom:calc(var(--axis-center) - 10px); width:max(7px,1.8%); height:20px; padding:0; border:0; transform:translateX(-50%); background:transparent; }
 #holdings-map .event-pin.below-axis { bottom:calc(var(--axis-center) - 33px); }
 .event-stem.below-axis { bottom:calc(var(--axis-center) - 11px); }
@@ -339,7 +339,7 @@
 .event-popup-head { color:#195e4d; font-weight:700; }
 #holdings-map #hm-event-close { color:inherit; background:transparent; border:0; padding:2px 5px; min-width:26px; font:17px/1.2 system-ui; }
 .event-story { margin-top:5px; padding-top:5px; border-top:1px solid #e5ddcc; }
-.event-story strong { font-size:13px; }
+.event-story strong { font-size:12px; }
 .event-story p { font-size:11px; margin:2px 0; color:#485c51; }
 .event-source { font-size:11px; color:#536459; }
 .event-source a { color:inherit; text-underline-offset:2px; }
