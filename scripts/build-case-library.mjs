@@ -133,7 +133,8 @@ export async function buildCaseLibrary(output, {
   ]);
   const previews = new Map([
     ['etf-divergence', () => divergencePreview(divergence)],
-    ['basis-monitor', () => basisPreview(basis)]
+    ['basis-monitor', () => basisPreview(basis)],
+    ['vix-watch', () => readFile(join(root, 'site/previews/vix-watch.svg'), 'utf8')]
   ]);
   const builtIn = entries.filter(item => item.dataKind !== 'sample' &&
     (item.id !== 'etf-divergence' || divergence) && (item.id !== 'basis-monitor' || basis))
@@ -154,7 +155,7 @@ export async function buildCaseLibrary(output, {
     writeFile(join(output, 'library/contribute.css'), css),
     writeFile(join(output, 'library/catalog.json'), JSON.stringify({ version: 1, repository, origin: 'bundled', cases }, null, 2) + '\n'),
     ...builtIn.map(async item => writeFile(join(output, item.preview), previews.has(item.id)
-      ? previews.get(item.id)()
+      ? await previews.get(item.id)()
       : await readFile(join(root, 'site/previews', item.id + '.jpg')))),
     ...community.map(item => writeCommunityCase(output, catalogEntries.get(item.id), item.board, cases))
   ]);

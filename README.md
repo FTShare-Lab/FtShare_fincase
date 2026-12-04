@@ -17,6 +17,10 @@
 | **股指期货基差监测** | 四个股指的年化基差、期现点差与指数走势 | [在线体验](https://etf.jtxaionline.com/basis/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [源码与说明](cases/basis/) · 内测数据 · FtShare 数据接口即将上线，敬请期待 |
 | **宽基 ETF 份额背离信号** | 62 只 ETF 的日频净申赎、资金流全景与背离信号检验 | [在线体验](https://etf.jtxaionline.com/cases/etf-divergence/?utm_source=ftshare_fincase&utm_medium=referral&utm_campaign=ftshare-ecosystem) · [数据与计算说明](cases/etf-divergence/) |
 
+## v0.4.0 更新
+
+为社区贡献的「主播观点地图」预留了案例目录。发布检查要求该目录仅含空占位文件。案例预览与数据验收独立于仓库发版。内网看板公开说明保留指标口径与有效日期，内部供应商、库表和字段标识仅在受限环境记录。
+
 ## v0.3.0 更新
 
 - 巴菲特持仓热图支持 4 倍播放。时间轴上下两侧标记重要事件，持仓与季度变动明细可在卡片内连续滚动。
@@ -63,7 +67,7 @@ ETF 项目由仓库根目录迁至 `cases/etf/`。已有部署请将项目根目
 
 ### 生成案例库 Pages 候选包
 
-以下命令均从仓库根目录运行。两种构建都需要将 `VIX_STAGE_DIR` 设为已有 VIX 发布产物的目录，包含页面、脚本和日频快照。首次体验可直接按上文启动独立的 ETF 看板，无需准备 VIX 产物。
+以下命令均从仓库根目录运行。两种构建都需要将 `VIX_STAGE_DIR` 设为已有 VIX 发布产物的目录，包含页面、脚本、已验收的图表结果（`data/charts.json`）和公开状态文件。首次体验可直接按上文启动独立的 ETF 看板，无需准备 VIX 产物。
 
 **本地演示**
 

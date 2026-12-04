@@ -5,8 +5,8 @@ import { preparePages } from '../cases/etf/scripts/lib/pages.mjs';
 import { buildCaseLibrary, readCaseRegistry } from './build-case-library.mjs';
 import { versionBrowserAssets } from './lib/browser-assets.mjs';
 import { stageWorkbench } from './stage-workbench.mjs';
-import { vixDisplay } from './lib/vix-display.mjs';
-import { loadBasisDisplay, validateBasisDisplay } from './lib/basis-display.mjs';
+import { validateVixCharts } from './lib/vix-display.mjs';
+import { validateBasisDisplay } from './lib/basis-display.mjs';
 import { addSiteNavigation } from './lib/site-navigation.mjs';
 import { validateMarketSnapshot } from '../cases/etf-divergence/scripts/market-snapshot.mjs';
 
@@ -57,20 +57,18 @@ async function stageSectorFlow(directory, cases) {
 }
 
 export async function stageCaseLibraryPages(vixDirectory, {
-  buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, basisSnapshot, basisUpdates = [], allowDemo = false
+  buildDirectory = join(root, 'dist'), communityDirectory, marketSnapshot, basisProjection, allowDemo = false
 } = {}) {
   const registry = await readCaseRegistry();
-  if (!basisSnapshot && basisUpdates.length) throw new Error('基差增量需要一份历史快照');
-  if (basisProjection && basisSnapshot) throw new Error('请选择一份基差发布数据源');
   const basis = basisProjection
     ? validateBasisDisplay(JSON.parse(await readFile(basisProjection, 'utf8')))
-    : basisSnapshot ? await loadBasisDisplay(basisSnapshot, basisUpdates) : null;
+    : null;
   const divergence = marketSnapshot
     ? validateMarketSnapshot(JSON.parse(await readFile(marketSnapshot, 'utf8')))
     : null;
-  const [vixHtml, vixApp, data] = await Promise.all(['index.html', 'app.js', 'data/board.json']
+  const [vixHtml, vixApp, data] = await Promise.all(['index.html', 'app.js', 'data/charts.json']
     .map(file => readFile(join(vixDirectory, file), 'utf8')));
-  const vix = vixDisplay(JSON.parse(data));
+  const vix = validateVixCharts(JSON.parse(data));
   const chartEndpoint = '/api/vix/charts';
   const sourceFetch = "let res=await fetch('data/view.json',options);\n if(res.status===404)res=await fetch('data/board.json',options);";
   if (!vixApp.includes(sourceFetch)) throw new Error('The VIX chart loader changed; verify its public data boundary');
@@ -151,8 +149,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
   const communityDirectory = process.env.FINCASE_COMMUNITY_DIR;
   console.log(JSON.stringify(await stageCaseLibraryPages(resolve(directory), {
     communityDirectory, marketSnapshot: process.env.FTSHARE_DIVERGENCE_SNAPSHOT,
-    basisProjection: process.env.FTSHARE_BASIS_PROJECTION, basisSnapshot: process.env.FTSHARE_BASIS_SNAPSHOT,
-    basisUpdates: process.env.FTSHARE_BASIS_UPDATE ? [process.env.FTSHARE_BASIS_UPDATE] : [],
+    basisProjection: process.env.FTSHARE_BASIS_PROJECTION,
     allowDemo: process.env.FTSHARE_LOCAL_DEMO === '1'
   })));
 }

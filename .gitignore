@@ -50,3 +50,7 @@ cases/berkshire-13f/**
 !cases/berkshire-13f/frontend/case.js
 !cases/berkshire-13f/frontend/holdings-map.css
 !cases/berkshire-13f/frontend/index.html
+
+# Keep contributed snapshots and page bundles outside the public case placeholder.
+cases/kol-opinion-map/**
+!cases/kol-opinion-map/.gitkeep

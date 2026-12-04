@@ -1,8 +1,9 @@
-// Read-only comparison of existing chart projections and private daily snapshots.
+// Read-only comparison of existing chart projections and verified display results.
+import { validateVixCharts } from './lib/vix-display.mjs';
 import { readFile } from 'node:fs/promises';
 
 const [vixPath, divergencePath] = process.argv.slice(2);
-if (!vixPath || !divergencePath) throw new Error('Usage: node scripts/check-published-dates.mjs <local VIX snapshot> <local divergence snapshot>');
+if (!vixPath || !divergencePath) throw new Error('Usage: node scripts/check-published-dates.mjs <approved VIX chart view> <local divergence snapshot>');
 
 const origin = 'https://etf.jtxaionline.com';
 async function published(name, page) {
@@ -23,7 +24,7 @@ function compare(name, local, live) {
 }
 
 const [localVix, liveVix, localDivergence, liveDivergence] = await Promise.all([
-  readFile(vixPath, 'utf8').then(JSON.parse), published('vix', '/vix/'),
+  readFile(vixPath, 'utf8').then(JSON.parse).then(validateVixCharts), published('vix', '/vix/'),
   readFile(divergencePath, 'utf8').then(JSON.parse), published('divergence', '/cases/etf-divergence/')
 ]);
 if (!localVix.quality.funds.length) throw new Error('Empty local VIX fund list');

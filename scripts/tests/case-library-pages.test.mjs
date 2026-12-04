@@ -98,15 +98,15 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await writeFile(join(communityPath, 'view.json'), exported['cases/etf-example/view.json']);
   const vixDirectory = join(fixture, 'vix');
   const day = '2026-11-27';
-  const archivedVix = { calendar: [day], minDate: day, asOf: day,
-    series: [{ id: 'csi300', records: [{ date: day, close: 4010, vix: 18, turnover: 1234 }] }],
-    etfs: [{ id: 'csi300', symbol: '510300.SH', records: [{ date: day, close: 4.12, netFlow: 2, nav: 9, shares: 1234 }] }] };
+  const chartView = { calendar: [day], minDate: day, asOf: day,
+    series: [{ id: 'csi300', records: [{ date: day, close: 4010, vix: 18 }] }],
+    etfs: [{ id: 'csi300', symbol: '510300.SH', records: [{ date: day, close: 4.12, netFlow: 2 }] }] };
   const files = {
     'index.html': '<html><head><link href="data/view.json"><script type="module" src="/assets/attribution.js"></script></head><body><a class="official" href="/">ETF资金看板</a><nav id="vixNav"></nav></body></html>',
     'app.js': "let res=await fetch('data/view.json',options);\n if(res.status===404)res=await fetch('data/board.json',options);",
     'style.css': '', 'math.js': '', 'data-status.js': '',
     'assets/echarts.min.js': '', 'assets/ftai-mark.svg': '', 'assets/ECHARTS-LICENSE.txt': '',
-    'data/board.json': JSON.stringify(archivedVix), 'data/view.json': '{}', 'data/update-status.json': '{}', 'data/health.json': '{}',
+    'data/charts.json': JSON.stringify(chartView), 'data/view.json': '{}', 'data/update-status.json': '{}', 'data/health.json': '{}',
     '../assets/attribution.js': 'import "./analytics-catalog.js";', '../assets/analytics-catalog.js': '',
     'excluded.tmp': 'not a public asset'
   };
@@ -141,18 +141,16 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(basis, /暂无基差快照/);
   assert.deepEqual(await readdir(join(directory, 'basis')), ['index.html']);
   await assert.rejects(read('library/previews/basis-monitor.jpg'), { code: 'ENOENT' });
-  const basisSnapshot = join(fixture, 'basis.jsonl');
-  const basisRevision = join(fixture, 'basis-revision.jsonl');
-  const indices = ['000016.SH', '000300.SH', '000905.SH', '000852.SH'];
-  const basisRows = indices.flatMap(index_code => [25, 26, 27].map(date => ({
-    index_code, trade_date: '202611' + date, index_close: 4000.1234,
-    futures_settle: date === 25 && index_code === '000852.SH' ? null : 3990.2222,
-    annualized_basis: date === 25 && index_code === '000852.SH' ? null : -date / 1000
-  })));
-  await writeFile(basisSnapshot, basisRows.map(row => JSON.stringify(row)).join('\n'));
-  await writeFile(basisRevision, JSON.stringify({ ...basisRows[0], annualized_basis: null }) + '\n');
+  const basisProjection = join(fixture, 'chart-view.json');
+  const series = {};
+  for (const code of ['000016.SH', '000300.SH', '000905.SH', '000852.SH']) {
+    const daily = [25, 26, 27].map(n => ['2026-11-' + n, 4000.1, n === 25 ? null : -n / 10,
+      n === 25 && code === '000852.SH' ? null : -9.9, null]);
+    series[code] = {coverage: code === '000852.SH' ? daily[1][0] : daily[0][0], daily, monthly: daily.slice(-1)};
+  }
+  await writeFile(basisProjection, JSON.stringify({date: day, series}));
   const withBasis = await stageCaseLibraryPages(vixDirectory, {
-    buildDirectory: fixture, communityDirectory, allowDemo: true, basisSnapshot, basisUpdates: [basisRevision]
+    buildDirectory: fixture, communityDirectory, allowDemo: true, basisProjection
   });
   const basisFile = path => readFile(join(withBasis.directory, path), 'utf8');
   const basisPage = await basisFile('basis/index.html');
@@ -278,7 +276,11 @@ test('the official Pages package keeps case pages, the library catalog and the w
   for (const entry of data.cases.filter(item => item.preview)) {
     assert.ok(!home.includes(`src="${entry.preview}"`));
     const image = await readFile(join(directory, entry.preview));
-    assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
+    if (image.toString('utf8', 0, 4) === '<svg') {
+      assert.match(image.toString(), /VIX 波动与资金/);
+    } else {
+      assert.deepEqual([...image.subarray(0, 3)], [255, 216, 255]);
+    }
   }
   assert.equal(await (await worker.fetch(new Request(origin + '/api/cases', { method: 'HEAD' }), { ASSETS: assets })).text(), '');
   assert.equal((await worker.fetch(new Request(origin + '/api/cases', { method: 'POST' }), { ASSETS: assets })).status, 405);
