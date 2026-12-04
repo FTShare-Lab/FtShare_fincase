@@ -347,6 +347,7 @@
   #hm-matrix { min-width:0; display:flex; flex-direction:column; }
   #hm-matrix > .hm-row:has(#hm-slider) { order:-1; }
   #hm-matrix > .event-row { order:-2; }
+  #hm-rows .hm-image-row { aspect-ratio:auto; height:18px; }
   .event-row .event-heading { font-size:14px; gap:4px; }
   .event-heading::before { width:3px; }
   #holdings-map .event-pin { padding-inline:5px; }
