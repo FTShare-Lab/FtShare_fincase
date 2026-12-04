@@ -57,18 +57,15 @@ export function addSiteNavigation(html, section, cases, activeCaseId) {
       .replace(/<nav class="section-nav"[\s\S]*?<\/nav>/, '');
   }
   if (section === 'etf') {
-    const chapters = [{ id: 'radar', title: 'ETF 异动雷达', radar: true }];
+    const chapters = ['<a href="#radar" data-radar-link hidden>ETF 异动雷达</a>'];
     const groups = /<div class="directory-group"><a class="directory-section" href="#(part[123])">[^<]+<\/a>([\s\S]*?)<\/div>/g;
     for (const [, id, links] of chartLinks.matchAll(groups)) {
-      const content = `<div class="section-content" id="${id}Content">`;
       const title = html.match(new RegExp(`aria-controls="${id}Content"><span class="section-number">[^<]+</span><span>([^<]+)</span>`))?.[1];
-      if (!title || !html.includes(content)) throw new Error('Missing ETF section ' + id);
-      chapters.push({ id, title });
-      html = html.replace(content, content + `<nav class="ft-etf-chart-links" aria-label="${escapeHtml(title)}图表">${links}</nav>`);
+      if (!title || !html.includes(`id="${id}Content"`)) throw new Error('Missing ETF section ' + id);
+      chapters.push(`<div class="ft-etf-group"><a class="ft-etf-section" href="#${id}">${escapeHtml(title)}</a><div class="ft-etf-chart-links" role="group" aria-label="${escapeHtml(title)}图表">${links}</div></div>`);
     }
     if (chapters.length !== 4) throw new Error('Expected three directory groups and the ETF radar');
-    chartLinks = `<div class="ft-etf-chapters" aria-label="本页章节">${chapters.map(({ id, title, radar }) =>
-      `<a href="#${id}"${radar ? ' data-radar-link hidden' : ''}>${title}</a>`).join('')}</div>`;
+    chartLinks = `<nav class="ft-etf-chapters" aria-label="本页章节">${chapters.join('')}</nav>`;
   }
   if (section === 'etf-divergence' && activeCaseId) {
     const chapters = [...html.matchAll(/<section id="([a-z][\w-]*)" data-title="([^"]+)">/g)];

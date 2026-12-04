@@ -1,12 +1,9 @@
 // FtShare is the only market-data provider. This module is shared by the Worker and collector.
-export const MCP_URL = 'https://market.ft.tech/gateway/mcp';
+import { FTSHARE_GATEWAY, requestFtShare, retryDelay } from './provider-request.js';
+export { retryDelay };
+export const MCP_URL = FTSHARE_GATEWAY + '/mcp';
 export class FTShareError extends Error {
   constructor(message, code = 'upstream_error', details = {}) { super(message); this.code = code; Object.assign(this, details); }
-}
-export function retryDelay(value, now = Date.now()) {
-  if (value === null || value === undefined || value === '') return null;
-  const ms = /^\d+(\.\d+)?$/.test(String(value)) ? Number(value) * 1000 : Date.parse(value) - now;
-  return Number.isFinite(ms) ? Math.max(1000, ms) : null;
 }
 export function limitedError(error, retryAfter) {
   // A 429 alone establishes throttling, not exhaustion of the entire account quota.
@@ -19,10 +16,10 @@ export function createFTShare(key, fetcher = fetch, { timeoutMs = 25000, onLimit
   let session, protocol = '2024-11-05', seq = 0, ready;
   async function rpc(method, params, notification = false) {
     const id = notification ? undefined : ++seq;
-    const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', FTSHARE_API_KEY: key };
+    const headers = { 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
     if (session) headers['Mcp-Session-Id'] = session;
     if (method !== 'initialize') headers['MCP-Protocol-Version'] = protocol;
-    const response = await fetcher(MCP_URL, { method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', method, ...(params === undefined ? {} : { params }), ...(notification ? {} : { id }) }), signal: AbortSignal.timeout(timeoutMs) });
+    const response = await requestFtShare('/mcp', key, { method: 'POST', headers, body: JSON.stringify({ jsonrpc: '2.0', method, ...(params === undefined ? {} : { params }), ...(notification ? {} : { id }) }) }, timeoutMs, fetcher);
     if (method === 'initialize' && response.ok && response.headers.get('mcp-session-id')) session = response.headers.get('mcp-session-id');
     const raw = await response.text();
     if (notification && response.ok) return {};

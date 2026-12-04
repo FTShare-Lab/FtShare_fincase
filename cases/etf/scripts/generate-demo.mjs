@@ -1,5 +1,5 @@
 // Deterministic synthetic values. This file never calls a market-data service.
-import { readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { BASKET, CATEGORIES, COLORS, FORMULA, FLOW_POLICY, SLOTS, cumulative } from '../src/server/model.js';
 import { validateSeed } from './lib/seed.mjs';
 
@@ -36,5 +36,6 @@ const seed = {
   source_audit: { provider: 'Demo', generator: 'scripts/generate-demo.mjs' }
 };
 validateSeed(seed, 'demo');
+await mkdir(new URL('data/', root), {recursive: true});
 await writeFile(new URL('data/demo-seed.json', root), JSON.stringify(seed) + '\n');
 console.log('Generated offline demo: ' + dates.length + ' synthetic weekdays, 20 ETFs. No real market values.');

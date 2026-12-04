@@ -31,7 +31,9 @@ document.addEventListener('focusin', event => prefetch(internalLink(event.target
 const root = document.documentElement;
 const colorScheme = matchMedia('(prefers-color-scheme: dark)');
 const themeButton = document.querySelector('[data-ft-theme-toggle]');
+const themePicker = document.querySelector('[data-ft-theme-picker]');
 function updateThemeButton() {
+  if (themePicker) themePicker.value = root.dataset.themeMode;
   const next = root.dataset.theme === 'dark' ? '浅色' : '深色';
   const label = '切换到' + next + '主题';
   themeButton.setAttribute('aria-label', label);
@@ -44,7 +46,15 @@ function setTheme(mode) {
   updateThemeButton();
   window.dispatchEvent(new CustomEvent('ftshare:theme-change'));
 }
-themeButton.hidden = false;
+themeButton.hidden = Boolean(themePicker);
+if (themePicker) {
+  themePicker.hidden = false;
+  themePicker.addEventListener('change', () => {
+    const mode = themePicker.value;
+    try { localStorage.setItem('ftshare-theme', mode); } catch {}
+    setTheme(mode);
+  });
+}
 themeButton.addEventListener('click', () => {
   const next = root.dataset.theme === 'dark' ? 'light' : 'dark';
   try { localStorage.setItem('ftshare-theme', next); } catch {}
@@ -67,9 +77,12 @@ if (chapters.length) {
   let frame;
   function updateChapter() {
     frame = undefined;
-    const readingLine = header.getBoundingClientRect().bottom + 36;
-    const visible = chapters.filter(({ target }) => target && !target.hidden);
-    const current = visible.findLast(({ target }) => target.getBoundingClientRect().top <= readingLine);
+    const headerBottom = header.getBoundingClientRect().bottom;
+    const current = chapters.findLast(({ target }) => {
+      if (!target || !target.getClientRects().length) return false;
+      const anchorOffset = parseFloat(getComputedStyle(target).scrollMarginTop) || 0;
+      return target.getBoundingClientRect().top <= Math.max(headerBottom + 36, anchorOffset + 2);
+    });
     for (const chapter of chapters) {
       if (chapter === current) chapter.link.setAttribute('aria-current', 'location');
       else chapter.link.removeAttribute('aria-current');
@@ -78,6 +91,7 @@ if (chapters.length) {
   function scheduleChapterUpdate() {
     frame ??= requestAnimationFrame(updateChapter);
   }
+  document.querySelectorAll('.section-toggle').forEach(button => button.addEventListener('click', scheduleChapterUpdate));
   window.addEventListener('scroll', scheduleChapterUpdate, { passive: true });
   window.addEventListener('resize', scheduleChapterUpdate);
   window.addEventListener('pageshow', scheduleChapterUpdate);

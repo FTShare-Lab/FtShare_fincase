@@ -24,7 +24,8 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     route, { file: addSiteNavigation(await readFile(join(root, 'public', filename), 'utf8'), 'workbench', cases), type }
   ]));
   const routes = api.concat(pages.map(([route]) => route));
-  const retiredData = ['/vix/data/board.json', '/vix/data/view.json', '/cases/etf-divergence/market.json'];
+  const retiredData = ['/vix/data/board.json', '/vix/data/view.json', '/cases/etf-divergence/market.json', '/etf-divergence/market.json'];
+  const movedPages = ['/etf-divergence', '/sector-flow'];
   const authorized = {};
   if (divergence) {
     const { source, overview, engine } = divergence;
@@ -56,6 +57,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           const assets = new Map(${JSON.stringify(assets)});
           const workbenchRoutes = new Set(${JSON.stringify(routes)});
           const retiredData = new Set(${JSON.stringify(retiredData)});
+          const movedPages = ${JSON.stringify(movedPages)};
           const retiredPages = new Set(${JSON.stringify(retiredPages)});
           const vix = ${JSON.stringify(JSON.stringify(vix))};
           const authorized = ${JSON.stringify(authorized)};
@@ -102,6 +104,12 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
               if (retiredData.has(path)) {
                 return new Response(null, { status: 410, headers: { 'cache-control': 'no-store' } });
               }
+              const legacy = movedPages.find(base => path === base || path.startsWith(base + '/'));
+              if (legacy) {
+                const target = new URL(request.url);
+                target.pathname = '/cases' + path + (path === legacy ? '/' : '');
+                return Response.redirect(target, 301);
+              }
               if (workbenchRoutes.has(path)) {
                 workbench ||= createEngine(authorized, { includeSamples: localDemo })
                   .then(engine => createRequestHandler(engine, assets));
@@ -125,7 +133,9 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     const pagesRoutes = join(directory, '_routes.json');
     const config = JSON.parse(await readFile(pagesRoutes, 'utf8'));
     config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
-    config.include.push(...retiredData, '/cases/berkshire-13f/*');
+    config.include.push(...retiredData.filter(path => !movedPages.some(base => path.startsWith(base + '/'))));
+    config.include.push(...movedPages.flatMap(base => [base, base + '/*']));
+    config.include.push('/cases/berkshire-13f/*');
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {
     await rm(scratch, { recursive: true, force: true });
