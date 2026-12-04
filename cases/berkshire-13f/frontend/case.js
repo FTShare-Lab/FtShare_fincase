@@ -175,7 +175,7 @@ function mountEventTimeline(quarters, records) {
       ends[lane] = x+w; hit.style.left = x+'px';
       for (const element of [hit,stem]) element.style.setProperty('--lane',lane);
     }
-    rail.style.height = (52 + Math.max(0,ends.length-1)*26) + 'px';
+    rail.style.setProperty('--extra-lanes', Math.max(0, ends.length - 1));
     let edge = -32;
     for (const year of byId('hm-axis').children) {
       const start = (parseInt(year.style.gridColumnStart,10)-1) / quarters.length * width;
