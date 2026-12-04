@@ -54,6 +54,7 @@ function setStatus(message) {
   if (message) s.append(' ', button('重试', () => calendar ? selectQuarter(index) : location.reload()));
 }
 function stop() {
+  automatic = false;
   playing = false;
   clearTimeout(timer);
   label('hm-play','▶ 播放');
@@ -76,6 +77,84 @@ function quarterAt(e, target) {
   const r = target.getBoundingClientRect();
   return inside(Math.floor((e.clientX-r.left) / r.width * calendar.quarters.length),calendar.quarters.length-1);
 }
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+const autoplayKey = 'ftshare.berkshire.holdings.lastAutoplayDay';
+const openedWithLink = Boolean(location.hash);
+let automatic = false, interacted = false, hintStep = 0, hintTimer;
+let hintNode, hintTip = false;
+function clearHint() {
+  hintNode?.remove();
+  hintNode = null;
+  if (hintTip) hoverOff();
+  hintTip = false;
+}
+function showHint() {
+  clearHint();
+  if (!summary || interacted || playing || document.hidden || reducedMotion.matches) return;
+  const viewport = document.querySelector('.hm-scroll').getBoundingClientRect();
+  const headerBottom = document.querySelector('.ft-nav')?.getBoundingClientRect().bottom ?? 0;
+  const rows = [...byId('hm-rows').children].filter(row => {
+    const box = row.getBoundingClientRect();
+    return box.top >= Math.max(viewport.top, headerBottom) && box.bottom <= Math.min(innerHeight, viewport.bottom);
+  });
+  if (!rows.length) return;
+  const row = rows[hintStep++ % rows.length], raster = row.querySelector('.hm-image-row');
+  const box = raster.getBoundingClientRect(), left = Math.max(box.left, viewport.left, row.querySelector('.hm-name').getBoundingClientRect().right);
+  const right = Math.min(box.right, viewport.right, row.querySelector('.hm-weight').getBoundingClientRect().left);
+  if (right - left < 15) return;
+  const selectedX = box.left + (index + 0.5) * box.width / calendar.quarters.length;
+  const x = selectedX >= left && selectedX <= right ? selectedX : (left + right) / 2;
+  const i = quarterAt({clientX:x}, raster);
+  const hint = el('span', null, 'hm-tap-hint');
+  hint.setAttribute('aria-hidden','true');
+  hint.style.left = (x - box.left) + 'px';
+  hint.innerHTML = '<svg viewBox="0 0 32 36" fill="none"><path d="M9 22V5a2 2 0 0 1 4 0v11-4a2 2 0 0 1 4 0v4-2a2 2 0 0 1 4 0v3-1a2 2 0 0 1 4 0v7c0 4-2 7-4 10H12c-2-4-6-8-9-13-1-2 1-4 3-2l3 4Z" fill="var(--surface)" stroke="var(--ink-1)" stroke-width="1.7" stroke-linejoin="round"/></svg>';
+  hintNode = hint;
+  raster.append(hint);
+  hint.addEventListener('animationstart', e => {
+    if (e.animationName !== 'hm-tap-ring' || hintNode !== hint) return;
+    tooltip(calendar.quarters[i] + ' · ' + row.querySelector('.hm-name b').textContent + '\n' +
+      (i === index ? '持仓比例 ' + row.querySelector('.hm-weight').textContent : '点选查看该季度'), x, box.top + box.height / 2);
+    hintTip = true;
+  });
+  hint.addEventListener('animationend', e => { if (e.animationName === 'hm-hint-fade' && hintNode === hint) clearHint(); });
+}
+function startPlayback(auto) {
+  if (!calendar || document.hidden) return;
+  clearHint();
+  automatic = auto;
+  if (auto) { speed = 8; label('hm-speed','倍速 8×'); }
+  playing = true;
+  label('hm-play','Ⅱ 暂停'); byId('hm-play').setAttribute('aria-pressed','true');
+  selectQuarter(index >= calendar.quarters.length - 1 ? 0 : index);
+}
+function maybePlay() {
+  if (!summary || openedWithLink || interacted || reducedMotion.matches || document.hidden || playing) return;
+  const claim = () => {
+    if (document.hidden || interacted || playing || reducedMotion.matches) return;
+    try {
+      const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Shanghai'}).format(new Date());
+      if (localStorage.getItem(autoplayKey) === today) return;
+      localStorage.setItem(autoplayKey,today);
+    } catch { return; }
+    history.replaceState(null,'',location.pathname + location.search);
+    startPlayback(true);
+  };
+  if (navigator.locks) navigator.locks.request(autoplayKey,claim).catch(()=>{});
+  else claim();
+}
+function onInteraction(e) {
+  interacted = true;
+  clearInterval(hintTimer);
+  clearHint();
+  if (automatic && !e.target.closest?.('.hm-controls')) { stop(); loadVisible(); }
+}
+for (const type of ['pointerdown','keydown','wheel']) document.addEventListener(type,onInteraction,{capture:true,passive:true});
+document.addEventListener('scroll', clearHint, {capture:true,passive:true});
+byId('hm-rows').addEventListener('pointermove', clearHint);
+document.addEventListener('visibilitychange',()=>{ if (document.hidden) clearHint(); else maybePlay(); });
+reducedMotion.addEventListener('change',()=>{ if (reducedMotion.matches) {clearHint();if(automatic){stop();loadVisible();}} });
+
 function go(i) { stop(); return selectQuarter(i); }
 function mountEventTimeline(quarters, records) {
   const rail = byId('hm-marks'), panel = byId('hm-event-popup'), slider = byId('hm-slider');
@@ -320,7 +399,13 @@ function renderMap(s) {
     title.append(el('small',rank+1),el('b',name)); title.title=[name,ticker].filter(Boolean).join(' · ');
     raster.style.backgroundImage='url("'+s.heat+'")'; raster.style.backgroundPosition='0 '+(rank*100/14)+'%';
     raster.onpointermove=e=>{const i=quarterAt(e,raster);if(eventTimeline.has(i))return;tooltip(qs[i]+' · '+name+'\n'+(i===index?'持仓比例 '+pct(w):'点选查看该季度'),e.clientX,e.clientY);};
-    raster.onpointerleave=hoverOff; raster.onclick=e=>go(quarterAt(e,raster));
+    raster.onpointerleave=hoverOff; raster.onclick=async e=>{
+      const i=quarterAt(e,raster);
+      await go(i);
+      if (summary?.label!==qs[i] || playing) return;
+      const match=summary.leaders.find(([company,symbol])=>ticker ? symbol===ticker : company===name);
+      tooltip(qs[i]+' · '+name+'\n'+(match?'持仓比例 '+pct(match[2]):'查看本季持仓明细'),e.clientX,e.clientY);
+    };
     row.append(title,raster,el('span',pct(w),'hm-weight')); return row;
   }));
 
@@ -442,7 +527,7 @@ async function selectQuarter(i) {
     renderMap(s);renderReport(s);loadVisible();
     if(!playing) history.replaceState(null,'','#'+q);
     if(playing) {
-      if(index>=calendar.quarters.length-1){stop();loadVisible();}else{timer=setTimeout(()=>selectQuarter(index+1),1800/speed);}
+      if(index>=calendar.quarters.length-1){stop();loadVisible();}else{timer=setTimeout(()=>selectQuarter(index+1),Math.max(750/speed, cached.has('quarter/'+calendar.quarters[index+1]) ? 0 : 850));}
     }
   } catch(e) {
     if(token!==requestId)return;
@@ -464,10 +549,9 @@ document.querySelector('a[href="#tab-history"]').addEventListener('click',()=>se
 byId('history-year').onchange=renderHistory;
 byId('hm-play').onclick=()=>{
   if(playing){stop();loadVisible();return;}
-  playing=true;label('hm-play','Ⅱ 暂停');byId('hm-play').setAttribute('aria-pressed','true');
-  selectQuarter(index>=calendar.quarters.length-1?0:index);
+  startPlayback(false);
 };
-byId('hm-speed').onclick=()=>{speed=({1:2,2:4,4:0.5,0.5:1})[speed];label('hm-speed','倍速 '+speed+'×');};
+byId('hm-speed').onclick=()=>{speed=({1:2,2:4,4:8,8:0.5,0.5:1})[speed];label('hm-speed','倍速 '+speed+'×');};
 for(const id of ['hm-prev','prev-quarter'])byId(id).onclick=()=>go(index-1);
 for(const id of ['hm-next','next-quarter'])byId(id).onclick=()=>go(index+1);
 byId('quarter-select').onchange=e=>go(calendar.quarters.indexOf(e.target.value));
@@ -495,6 +579,8 @@ async function start(){
     ro.observe(document.querySelector('.holdings-intro'));
     const target=calendar.quarters.indexOf(location.hash.slice(1));
     await selectQuarter(target<0?calendar.quarters.length-1:target);
+    maybePlay();
+    if (!interacted) hintTimer = setInterval(showHint,5000);
   }catch(e){setStatus(e.message);}
 }
 start();
