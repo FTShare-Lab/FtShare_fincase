@@ -157,7 +157,7 @@
   grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 16px;
-  padding: 24px 0 12px;
+  padding: 12px 0;
   background: transparent;
 }
 .case-titlebar img {
