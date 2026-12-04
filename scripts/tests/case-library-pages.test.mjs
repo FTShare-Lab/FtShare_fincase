@@ -194,8 +194,8 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.match(contribution, /跨 Fork 比较/);
   assert.doesNotMatch(contribution, /工作台|我的草稿|准备提交|复制 PR 模板|href="\/(?:create|workbench|preview)/);
   await assert.rejects(read('library/contribute.js'), { code: 'ENOENT' });
-  assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/vix-watch /vix/ 302\n/cases/basis-monitor /basis/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
-  const caseRoutes = ['/etf/', '/cases/berkshire-13f/', '/cases/sector-flow/', '/vix/', '/cases/kol-opinion-map/', '/cases/etf-example/'];
+  assert.equal(await read('_redirects'), '/cases/etf-flow /etf/ 302\n/cases/basis-monitor /basis/ 302\n/cases/vix-watch /vix/ 302\n/vix/assets/echarts.min.js /echarts.min.js 301\n');
+  const caseRoutes = ['/etf/', '/cases/berkshire-13f/', '/cases/sector-flow/', '/cases/kol-opinion-map/', '/vix/', '/cases/etf-example/'];
   const linkPaths = html => [...html.matchAll(/href="([^"]+)"/g)].map(match => match[1]);
   function checkNavigation(html, active) {
     for (const href of linkPaths(html)) checkReferral(href, active);
@@ -213,7 +213,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
     assert.equal((html.match(/data-ft-theme-toggle/g) ?? []).length, 1);
     assert.doesNotMatch(html, /data-theme-choice=|id="theme"/);
     const sidebar = html.match(/<aside class="ft-side"[\s\S]+?<\/aside>/)?.[0];
-    assert.match(sidebar, /aria-controls="case-directory" aria-expanded="true"/);
+    assert.doesNotMatch(sidebar, /class="nav-toggle"/);
     assert.match(sidebar, /<ul id="case-directory" /);
     assert.ok(sidebar);
     assert.match(sidebar, /<h2 class="ft-side-title">金融案例<\/h2>/);
