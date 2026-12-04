@@ -130,6 +130,10 @@ test('the official Pages package keeps case pages, the library catalog and the w
   await assert.rejects(read('cases/etf-example/unpublished.js'), { code: 'ENOENT' });
   assert.deepEqual((await readdir(join(directory, 'cases/berkshire-13f'))).sort(),
     ['case.js', 'holdings-map.css', 'index.html']);
+  const opinion = await read('cases/kol-opinion-map/index.html');
+  assert.match(opinion, /<iframe[^>]+sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/);
+  assert.equal(opinion.split('&lt;script&gt;window.BOARD=').length, 2);
+  assert.match(opinion, /ftshare:theme-ready/);
   const berkshirePage = await read('cases/berkshire-13f/index.html');
   assert.match(berkshirePage, /内网数据，FtShare 数据接口待上线/);
   assert.doesNotMatch(berkshirePage, /dashboard-data|type="application\/json"|data:image\/png;base64/);

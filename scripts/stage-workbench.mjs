@@ -51,6 +51,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           import { createEngine } from ${JSON.stringify(join(root, 'src/engine.js'))};
           import { createRequestHandler } from ${JSON.stringify(join(root, 'src/http.js'))};
           import { limitPresentation } from ${JSON.stringify(fileURLToPath(new URL('./lib/presentation-access.mjs', import.meta.url)))};
+          import { opinionPage, opinionPublication } from ${JSON.stringify(fileURLToPath(new URL('./lib/opinion-publication.mjs', import.meta.url)))};
           import { berkshireDisplay } from ${JSON.stringify(fileURLToPath(new URL('./lib/berkshire-display.mjs', import.meta.url)))};
           import { sectorDisplay } from ${JSON.stringify(fileURLToPath(new URL('./lib/sector-display.mjs', import.meta.url)))};
           const divergenceChart = ${JSON.stringify(JSON.stringify(divergence))};
@@ -67,6 +68,8 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
           export default {
             async fetch(request, env, context) {
               const path = new URL(request.url).pathname;
+              if (path === '/api/community/kol-publication') return opinionPublication(request, env);
+              if (path === '/cases/kol-opinion-map/') return opinionPage(request, env);
               if (retiredPages.has(path)) return Response.redirect(new URL('/contribute/', request.url), 302);
               if (path.startsWith('/api/berkshire-13f/')) return berkshireDisplay(request, env);
               if (path.startsWith('/cases/berkshire-13f/')) {
@@ -135,7 +138,7 @@ export async function stageWorkbench(directory, vix, cases, { divergence = null,
     config.include.push(...routes.filter(route => !route.startsWith('/api/')), ...retiredPages);
     config.include.push(...retiredData.filter(path => !movedPages.some(base => path.startsWith(base + '/'))));
     config.include.push(...movedPages.flatMap(base => [base, base + '/*']));
-    config.include.push('/cases/berkshire-13f/*');
+    config.include.push('/cases/berkshire-13f/*', '/cases/kol-opinion-map/');
     await writeFile(pagesRoutes, JSON.stringify(config) + '\n');
   } finally {
     await rm(scratch, { recursive: true, force: true });
