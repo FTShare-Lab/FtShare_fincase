@@ -73,24 +73,187 @@ function quarterAt(e, target) {
   return inside(Math.floor((e.clientX-r.left) / r.width * calendar.quarters.length),calendar.quarters.length-1);
 }
 function go(i) { stop(); return selectQuarter(i); }
+function mountEventTimeline(quarters, records) {
+  const rail = byId('hm-marks'), panel = byId('hm-event-popup'), slider = byId('hm-slider');
+  const dates = new Map(quarters.map((q, i) => [q, i]));
+  const grouped = new Map(), markers = new Map(), pins = [];
+  const known = new Map([['美联储加息','美联储加息'],['中美贸易战','中美贸易战'],['新冠大流行','新冠疫情'],['俄乌战争','俄乌战争']]);
+  const used = new Set();
+  let shown = -1, selectedMark = null, dismissed = false;
+  let pending = -1, dwell, leave, touching = null;
+
+  for (const record of records) {
+    const column = dates.get(dateQuarter(record[0]));
+    if (column === undefined) continue;
+    if (!grouped.has(column)) grouped.set(column, []);
+    grouped.get(column).push(record);
+  }
+  const clearPending = () => { clearTimeout(dwell); pending = -1; };
+  function hide() {
+    clearTimeout(leave);
+    shown = -1;
+    panel.hidden = true;
+    rail.classList.remove('event-open');
+  }
+  function position() {
+    if (panel.hidden) return;
+    const dot = markers.get(shown).getBoundingClientRect();
+    const card = byId('holdings-map').getBoundingClientRect();
+    const cx = dot.left + dot.width / 2;
+    if (cx < 0 || cx > innerWidth || dot.bottom < 0 || dot.top > innerHeight) { hide(); return; }
+    const minX = Math.max(6, card.left + 6), maxX = Math.min(innerWidth - 6, card.right - 6);
+    const left = Math.max(minX, Math.min(cx - panel.offsetWidth / 2, maxX - panel.offsetWidth));
+    const above = dot.top - panel.offsetHeight - 8;
+    panel.classList.toggle('below', above < 6);
+    panel.style.left = left + 'px';
+    panel.style.top = (above < 6 ? dot.bottom + 8 : above) + 'px';
+    panel.style.setProperty('--tip', Math.max(8, Math.min(cx-left, panel.offsetWidth-8)) + 'px');
+  }
+  function show(i) {
+    clearTimeout(leave);
+    const items = grouped.get(i);
+    if (!items) { hide(); return; }
+    if (shown === i && !panel.hidden) return;
+    shown = i;
+    label('hm-event-quarter', quarters[i] + ' · ' + items.length + ' 件大事');
+    byId('hm-event-stories').replaceChildren(...items.map(([day, title, description, source, url]) => {
+      const story = el('div', null, 'event-story'), line = el('div', null, 'event-source'), time = el('time', day);
+      time.dateTime = day; line.append(time);
+      if (/^https:\/\//i.test(url)) {
+        const link = el('a', source + ' ↗');
+        link.href = url; link.target = '_blank'; link.rel = 'noopener noreferrer'; line.append(link);
+      }
+      story.append(el('strong', title), el('p', description), line); return story;
+    }));
+    panel.hidden = false; rail.classList.add('event-open'); position();
+  }
+  function inspect(i, commit) {
+    dismissed = false;
+    show(i);
+    if (commit) {
+      clearPending();
+      if (i !== index || playing) go(i);
+    } else if (i !== pending && !playing) {
+      clearPending();
+      if (i !== index) {
+        pending = i;
+        dwell = setTimeout(() => { pending = -1; go(i); }, 260);
+      }
+    }
+  }
+  function scheduleHide() {
+    clearPending();
+    clearTimeout(leave);
+    leave = setTimeout(() => { if (!panel.matches(':hover,:focus-within')) hide(); }, 320);
+  }
+  for (const [i, items] of [...grouped].sort((a,b) => a[0]-b[0])) {
+    const short = items.map(r => r[5] || known.get(r[1])).find(name => name && !used.has(name));
+    const dot = el('i', null, 'event-dot');
+    dot.style.left = (i + .5) / quarters.length * 100 + '%'; dot.setAttribute('aria-hidden','true');
+    markers.set(i,dot); rail.append(dot);
+    const hit = button(short || '', () => inspect(i,true), short ? 'event-pin' : 'event-hit');
+    hit.dataset.column = i;
+    hit.setAttribute('aria-label', quarters[i] + '，' + items.map(r=>r[1]).join('、'));
+    hit.setAttribute('aria-controls',panel.id);
+    hit.onfocus = () => { dismissed = false; show(i); };
+    rail.append(hit);
+    if (short) {
+      used.add(short); dot.classList.add('pinned');
+      const stem = el('i',null,'event-stem'); stem.style.left = dot.style.left;
+      stem.setAttribute('aria-hidden','true'); rail.append(stem); pins.push({i,hit,stem});
+    } else hit.style.left = dot.style.left;
+  }
+  rail.parentElement.hidden = !grouped.size;
+  function layout() {
+    const width = rail.clientWidth; if (!width) return;
+    const ends = [];
+    for (const {i,hit,stem} of pins) {
+      const w = hit.offsetWidth;
+      const x = Math.max(0, Math.min((i+.5)/quarters.length*width-w/2, width-w));
+      let lane = ends.findIndex(end => end+5 <= x);
+      if (lane < 0) lane = ends.length;
+      ends[lane] = x+w; hit.style.left = x+'px';
+      for (const element of [hit,stem]) element.style.setProperty('--lane',lane);
+    }
+    rail.style.height = (52 + Math.max(0,ends.length-1)*26) + 'px';
+    let edge = -32;
+    for (const year of byId('hm-axis').children) {
+      const start = (parseInt(year.style.gridColumnStart,10)-1) / quarters.length * width;
+      year.style.visibility = start >= edge+4 && start+26 <= width ? 'visible' : 'hidden';
+      if (year.style.visibility === 'visible') edge = start+26;
+    }
+    position();
+  }
+  const observer = new ResizeObserver(layout);
+  observer.observe(rail);
+  window.addEventListener('resize',layout);
+  document.addEventListener('scroll',position,{capture:true,passive:true});
+  const rows = byId('hm-rows');
+  for (const area of [rail,rows]) {
+    function column(e) {
+      const hit = e.target.closest('[data-column]');
+      if (hit && area === rail) return Number(hit.dataset.column);
+      const cell = area === rail ? rail : rows.querySelector('.hm-image-row');
+      if (!cell) return -1;
+      const r = cell.getBoundingClientRect();
+      if (e.clientX < r.left || e.clientX >= r.right) return -1;
+      return quarterAt(e,cell);
+    }
+    area.addEventListener('pointermove', e => {
+      if (e.pointerType === 'touch' && touching !== e.pointerId) return;
+      const i = column(e);
+      if (i < 0) {scheduleHide(); return;}
+      if (grouped.has(i)) hoverOff();
+      inspect(i,false);
+    });
+    area.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch' || column(e) < 0) return;
+      touching = e.pointerId;
+      if (!e.target.closest('button')) area.setPointerCapture(e.pointerId);
+      show(column(e)); dismissed = false;
+    });
+    area.addEventListener('pointerup', e => {
+      if (touching !== e.pointerId) return;
+      touching = null;
+      const i = column(e);
+      if (i >= 0) inspect(i,true);
+    });
+    area.addEventListener('pointercancel', () => {touching=null;clearPending();hide();});
+    area.addEventListener('pointerleave', e => {if (e.pointerType !== 'touch' && !panel.contains(e.relatedTarget)) scheduleHide();});
+  }
+  panel.addEventListener('pointerenter', () => clearTimeout(leave));
+  panel.addEventListener('pointerleave', scheduleHide);
+  function close() {
+    if (panel.contains(document.activeElement)) slider.focus({preventScroll:true});
+    dismissed = true; clearPending(); hide();
+  }
+  byId('hm-event-close').onclick = close;
+  document.addEventListener('keydown', e => {if (e.key === 'Escape' && !panel.hidden) close();});
+  document.addEventListener('pointerdown', e => {
+    if (!rail.contains(e.target) && !rows.contains(e.target) && !panel.contains(e.target)) {
+      clearPending(); hide(); dismissed = false;
+    }
+  });
+  return {
+    preview(i) { dismissed=false; clearPending(); show(i); },
+    selected(i) {
+      clearPending();
+      selectedMark?.classList.remove('active');
+      selectedMark = markers.get(i); selectedMark?.classList.add('active');
+      if (!dismissed) show(i);
+    },
+    has(i) {return grouped.has(i);}
+  };
+}
+
+let eventTimeline;
 function createTimeline() {
   const qs = calendar.quarters;
   matrix.style.setProperty('--quarters',qs.length);
   byId('hm-slider').max = qs.length - 1;
   byId('quarter-select').replaceChildren(...[...qs].reverse().map(q => option(q)));
   byId('history-year').append(...[...new Set(qs.map(q=>q.slice(0,4)))].reverse().map(y=>option(y)));
-  const lanes = [];
-  events.forEach(([date,title,desc]) => {
-    const q = dateQuarter(date), col = qs.indexOf(q);
-    if (col < 0) return;
-    const mark = button(title,()=>go(col),'hm-mark');
-    let lane = lanes.findIndex(end=>end<=col);
-    if (lane<0) lane=lanes.length;
-    lanes[lane]=col+5;
-    mark.style.gridColumn = (col+1) + ' / span ' + Math.min(5,qs.length-col);
-    mark.style.gridRow = lane+1; mark.dataset.q = q; mark.title = date+' · '+desc;
-    byId('hm-marks').append(mark);
-  });
+  eventTimeline = mountEventTimeline(qs, events);
   qs.forEach((q,i)=>{
     if (!q.endsWith('Q1')) return;
     const y = el('span', q.slice(0,4));
@@ -126,11 +289,11 @@ function renderMap(s) {
     const row=el('div',null,'hm-row'), title=el('span',null,'hm-name'), raster=el('span',null,'hm-image-row'+(playing?' reveal':''));
     title.append(el('small',rank+1),el('b',name)); title.title=[name,ticker].filter(Boolean).join(' · ');
     raster.style.backgroundImage='url("'+s.heat+'")'; raster.style.backgroundPosition='0 '+(rank*100/14)+'%';
-    raster.onpointermove=e=>{const i=quarterAt(e,raster);tooltip(qs[i]+' · '+name+'\n'+(i===index?'持仓比例 '+pct(w):'点选查看该季度'),e.clientX,e.clientY);};
+    raster.onpointermove=e=>{const i=quarterAt(e,raster);if(eventTimeline.has(i))return;tooltip(qs[i]+' · '+name+'\n'+(i===index?'持仓比例 '+pct(w):'点选查看该季度'),e.clientX,e.clientY);};
     raster.onpointerleave=hoverOff; raster.onclick=e=>go(quarterAt(e,raster));
     row.append(title,raster,el('span',pct(w),'hm-weight')); return row;
   }));
-  byId('hm-marks').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.q===s.label)));
+
   chart.src=playing?s.curveToDate:calendar.curve;
   label('hm-return-portfolio',pct(s.cumulative[0],true)); label('hm-return-brkb',pct(s.cumulative[1],true));
   label('hm-total',pct(s.top15)); label('hm-summary-quarter',s.label);
@@ -211,6 +374,7 @@ async function selectQuarter(i) {
   const token=++requestId;
   index=inside(i,calendar.quarters.length-1);
   const q=selected();summary=null;hoverOff();
+  eventTimeline?.selected(index);
   for(const kind of Object.keys(detailState))clearDetail(kind);
   label('hm-quarter',q);byId('hm-slider').value=index;byId('quarter-select').value=q;
   for(const n of ['hm-prev','prev-quarter'])byId(n).disabled=index===0;
@@ -252,7 +416,7 @@ for(const id of ['hm-prev','prev-quarter'])byId(id).onclick=()=>go(index-1);
 for(const id of ['hm-next','next-quarter'])byId(id).onclick=()=>go(index+1);
 byId('quarter-select').onchange=e=>go(calendar.quarters.indexOf(e.target.value));
 let slideTimer;
-byId('hm-slider').oninput=e=>{clearTimeout(slideTimer);const i=Number(e.target.value);slideTimer=setTimeout(()=>go(i),100);};
+byId('hm-slider').oninput=e=>{clearTimeout(slideTimer);const i=Number(e.target.value);eventTimeline?.preview(i);slideTimer=setTimeout(()=>go(i),100);};
 byId('hm-slider').onchange=e=>{clearTimeout(slideTimer);go(Number(e.target.value));};
 window.addEventListener('hashchange',()=>{const i=calendar?.quarters.indexOf(location.hash.slice(1));if(i>=0&&i!==index)go(i);});
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){stop();loadVisible();}});
