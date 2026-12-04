@@ -5,6 +5,7 @@ const berkshireSource = new Set(['README.md', 'frontend/case.js', 'frontend/hold
 for(const file of files){
  let stat;try{stat=await lstat(file);}catch(e){if(e.code==='ENOENT')continue;throw e;}
  if(!stat.isFile()||stat.isSymbolicLink())throw Error('Unsupported source: '+file);
+ if(file.startsWith('cases/kol-opinion-map/') && (file!=='cases/kol-opinion-map/.gitkeep'||stat.size!==0))throw Error('Only the empty community case placeholder may be committed: '+file);
  const prefix='cases/berkshire-13f/';
  if(file.startsWith(prefix) && !berkshireSource.has(file.slice(prefix.length)))throw Error('Unexpected Berkshire release file: '+file);
  if(/\.(?:csv|tsv|jsonl|ndjson|parquet|feather|arrow|xlsx?|sqlite3?|duckdb|db|zip|tgz|tar|tar\.gz|7z)$/i.test(file))throw Error('Data file or archive selected: '+file);
