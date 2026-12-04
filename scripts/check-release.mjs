@@ -12,6 +12,11 @@ const restrictedProvenance = new Set([
   'ccaf401678f23153faa5ca2c56748aed531f905f45c787ce5c734d236ffc6a0d',
   '0af2664628326038c95a7bd5baeb715dee4b3443d4a07126d4dca66fd974263b'
 ]);
+const opinionMapFiles = new Set([
+  'cases/kol-opinion-map/README.md',
+  'cases/kol-opinion-map/frontend/index.html',
+  'cases/kol-opinion-map/frontend/board-data.js'
+]);
 const vixSource = new Set(['README.md', 'frontend/index.html', 'frontend/style.css', 'frontend/app.js', 'frontend/math.js', 'frontend/data-status.js']);
 const basisSource = new Set(['README.md', 'sample.test.mjs', ...['app.js', 'basis.css', 'index.html', 'instruments.mjs', 'market.html', 'market.mjs', 'sample.mjs', 'unavailable.html'].map(name => 'site/' + name)]);
 const reviewedTokens = new Set();
@@ -29,7 +34,7 @@ for(const file of files){
  let stat;try{stat=await lstat(file);}catch(e){if(e.code==='ENOENT')continue;throw e;}
  if(!stat.isFile()||stat.isSymbolicLink())throw Error('Unsupported source: '+file);
  if(file.startsWith('cases/basis/') && !basisSource.has(file.slice('cases/basis/'.length)))throw Error('Unexpected basis case file: '+file);
- if(file.startsWith('cases/kol-opinion-map/') && (file!=='cases/kol-opinion-map/.gitkeep'||stat.size!==0))throw Error('Only the empty community case placeholder may be committed: '+file);
+ if(file.startsWith('cases/kol-opinion-map/') && !opinionMapFiles.has(file))throw Error('Unexpected opinion map file: '+file);
  const prefix='cases/berkshire-13f/';
  if(file.startsWith(prefix) && !berkshireSource.has(file.slice(prefix.length)))throw Error('Unexpected Berkshire release file: '+file);
  if(/\.(?:csv|tsv|jsonl|ndjson|parquet|feather|arrow|xlsx?|sqlite3?|duckdb|db|zip|tgz|tar|tar\.gz|7z)$/i.test(file))throw Error('Data file or archive selected: '+file);
