@@ -86,6 +86,22 @@ body.clean .mast,body.clean .player,body.clean .toast{display:none}body.clean .w
 @container (max-width:584px){.chart-pending{height:min(806px,199cqw)}}
 body.portrait .chart-pending{height:auto;aspect-ratio:9/19}
 
+ .workspace.source-layout {padding-block:0 16px}
+ .source-layout .sector-source {container-type:inline-size;width:100%;min-width:0;max-width:none;margin:0;color:var(--ft-ink);border-top:1px solid var(--ft-rule)}
+ .sector-source > summary {padding-block:12px;font-size:14px;line-height:20px}
+ .sector-source dl {margin:0}
+ .sector-source dl > div {display:grid;grid-template-columns:9em minmax(0,1fr);gap:3px 16px;padding-block:9px;border-top:1px solid var(--ft-rule)}
+ .sector-source dt {font-weight:600}
+ .sector-source dd {grid-column:2;display:flex;gap:8px;align-items:baseline;min-width:0;margin:0;color:var(--ft-muted)}
+ .sector-source dd span {flex:none}
+ .sector-source dd div {display:flex;flex-wrap:wrap;gap:3px 16px;min-width:0}
+ .sector-source code {font:12px/1.7 var(--mono);overflow-wrap:anywhere}
+ @container (max-width:570px) {
+   .sector-source dl > div {grid-template-columns:minmax(0,1fr)}
+   .sector-source dd {grid-column:1}
+ }
+ body.clean .source-layout {display:none}
+
 dialog,select option { background:var(--paper); color:var(--ink); }
 </style></head><body>
 <svg class="library" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="i-desktop" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="13" rx="1.8"/><path d="M8 21h8m-4-3.5V21"/></symbol><symbol id="i-phone" viewBox="0 0 24 24"><rect x="6.3" y="2.3" width="11.4" height="19.4" rx="2.1"/><path d="M11 18.7h2"/></symbol><symbol id="i-verify" viewBox="0 0 24 24"><path d="M12 2.8 20 6v5.3c0 4.7-3.4 8-8 10.1-4.6-2.1-8-5.4-8-10.1V6Z"/><path d="m8.5 11.8 2.3 2.3 4.9-5"/></symbol><symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-4.5-4.7L12 15l4.5-4.7M4 15.5v4a1.4 1.4 0 0 0 1.5 1.4h13a1.4 1.4 0 0 0 1.5-1.4v-4"/></symbol><symbol id="i-play" viewBox="0 0 24 24"><path d="m7 4.8 12 7.2-12 7.2Z" fill="currentColor" stroke="none"/></symbol><symbol id="i-pause" viewBox="0 0 24 24"><path d="M6 4.8h4.1v14.4H6zm7.9 0H18v14.4h-4.1Z" fill="currentColor" stroke="none"/></symbol><symbol id="i-replay" viewBox="0 0 24 24"><path d="M4.1 10.4a8 8 0 1 1 1.7 7.1M4 4.6v5.8h5.8"/></symbol><symbol id="i-skip" viewBox="0 0 24 24"><path d="M5 4.5v15M8 6l8.5 6L8 18Z"/><path d="M19.5 5v14"/></symbol><symbol id="i-hide" viewBox="0 0 24 24"><path d="m3 8 4 4-4 4m18-8-4 4 4 4M9 4H5v3m10-3h4v3M9 20H5v-3m10 3h4v-3"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol></defs></svg>
@@ -104,10 +120,17 @@ dialog,select option { background:var(--paper); color:var(--ink); }
 <aside class="sidebar"><section class="panel marketpanel"><div class="rowhead"><h2 class="panel-title">大盘全景</h2><span class="clockchip"><i></i><span id="marketStamp"></span></span></div><div class="market-label">沪深个股主力净流入合计</div><div class="amountline"><strong id="marketAmount" class="market-num">—</strong><span class="unit">亿元</span></div><svg id="spark" viewBox="0 0 300 34" class="market-trace" preserveAspectRatio="none" aria-label="全市场实测切片趋势"></svg><div class="market-sub"><span><span id="marketCount"></span></span><span id="marketRef"></span></div><div id="indices" class="index-grid"></div></section>
 <section class="panel rankpanel"><div class="rowhead"><h2 class="panel-title">板块资金排行</h2><span id="rankStamp" class="side-date"></span></div><div class="panel-sub"><div class="tabset"><button id="rankIn" disabled aria-pressed="true">净额降序</button><button id="rankOut" disabled aria-pressed="false">净额升序</button></div><span class="rank-caption"><span id="rankCount"></span></span></div><div id="rankList" class="rank-list" aria-label="板块同步排序"></div></section>
 <section class="panel detailpanel"><div class="rowhead"><h2 class="panel-title">核心成分股</h2><span id="stockStamp" class="side-date"></span></div><div class="pickrow"><strong id="pickName"></strong><span id="pickCode" class="mono"></span></div><div class="panel-sub"><div class="tabset"><button id="leaders" disabled aria-pressed="true">涨幅领先</button><button id="laggards" disabled aria-pressed="false">涨幅靠后</button></div><span class="rank-caption">价格（元） / 涨跌幅</span></div><div id="stockRows"></div><div class="datafoot"><span id="stockCount"></span><span id="flowCount"></span></div></section></aside></main>
-<details open class="sector-source"><summary>数据来源 · FtShare SDK</summary>
-<p>板块实时与历史分钟资金分别来自 <code>v4/board-realtime-minute-capital-flow</code> 和 <code>v2/board-capital-flow-minute</code>。</p>
-<p>成分与资金核对使用 <code>v1/eastmoney-board-constituents</code>、<code>v1/stock-capital-flows</code>、<code>v1/eastmoney-sector-flow</code> 和 <code>v1/eastmoney-dapan-flow</code>。</p>
-<p>指数与个股行情使用 <code>v4/index-realtime-minute-kline</code>、<code>v4/stock-realtime-minute-kline</code>、<code>v2/index_minutes/batch</code> 和 <code>v2/stock_minutes/batch</code>。交易日来自 <code>v1/time/trading-calendar</code>。</p></details>
+<div class="workspace source-layout">
+  <details open class="sector-source">
+    <summary>数据来源与接口 · FtShare SDK</summary>
+    <dl>
+    <div><dt>板块分钟资金</dt><dd><span>实时</span><div><code>v4/board-realtime-minute-capital-flow</code></div></dd><dd><span>历史</span><div><code>v2/board-capital-flow-minute</code></div></dd></div>
+    <div><dt>成分与资金核对</dt><dd><div><code>v1/eastmoney-board-constituents</code><code>v1/stock-capital-flows</code><code>v1/eastmoney-sector-flow</code><code>v1/eastmoney-dapan-flow</code></div></dd></div>
+    <div><dt>指数与个股行情</dt><dd><span>实时</span><div><code>v4/index-realtime-minute-kline</code><code>v4/stock-realtime-minute-kline</code></div></dd><dd><span>历史</span><div><code>v2/index_minutes/batch</code><code>v2/stock_minutes/batch</code></div></dd></div>
+    <div><dt>交易日历</dt><dd><div><code>v1/time/trading-calendar</code></div></dd></div>
+    </dl>
+  </details>
+</div>
 <div id="tooltip" class="tip" hidden></div><div id="toast" class="toast" role="status" hidden></div>
 <dialog id="modal"><div class="dlg-head"><h2 id="modalTitle">数据核验</h2><button id="closeModal" class="panelclose" aria-label="关闭"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div><div id="dialogTabs" class="dlgtabs" role="tablist"></div><div id="modalBody" class="dlg-content"></div></dialog>
 <script defer src="./chart.js"></script>
