@@ -54,6 +54,7 @@ cases/berkshire-13f/**
 !cases/berkshire-13f/README.md
 !cases/berkshire-13f/frontend/
 !cases/berkshire-13f/frontend/case.js
+!cases/berkshire-13f/frontend/events.js
 !cases/berkshire-13f/frontend/holdings-map.css
 !cases/berkshire-13f/frontend/index.html
 
