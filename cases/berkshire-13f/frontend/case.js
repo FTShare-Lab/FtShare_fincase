@@ -1,3 +1,5 @@
+import { events as publicEvents } from './events.js';
+
 let events = [];
 
 const byId = id => document.getElementById(id);
@@ -563,7 +565,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing){s
 async function start(){
   try {
     calendar=await view('calendar');
-    events=calendar.events ?? [];
+    events=calendar.events?.length ? calendar.events : publicEvents;
     byId('hm-marks').parentElement.hidden=!events.length;
     createTimeline();
     for (const [kind, state] of Object.entries(detailState)) {

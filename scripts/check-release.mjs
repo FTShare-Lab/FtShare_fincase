@@ -2,7 +2,7 @@ import {createHash} from 'node:crypto';
 import {execFileSync} from 'node:child_process';
 import {readFile,lstat} from 'node:fs/promises';
 const files=[...new Set(execFileSync('git',['ls-files','--cached','--others','--exclude-standard','-z'],{encoding:'utf8'}).split('\0').filter(Boolean))];
-const berkshireSource = new Set(['README.md', 'frontend/case.js', 'frontend/holdings-map.css', 'frontend/index.html']);
+const berkshireSource = new Set(['README.md', 'frontend/case.js', 'frontend/events.js', 'frontend/holdings-map.css', 'frontend/index.html']);
 // Match restricted provenance identifiers without publishing their names in the checker.
 const restrictedProvenance = new Set([
   '7e099f39b84ea79559b3e85ea046804e63725fd1f46b37f281276aae20f86dc3',
@@ -44,7 +44,17 @@ for(const file of files){
  if(/\.(png|jpg|jpeg|webp)$/.test(file))continue;
  const text=await readFile(file,'utf8');
  if(!file.endsWith('.min.js'))checkProvenance(text,file);
- if(file.startsWith(prefix) && /data:[^'"]*;base64,|<script[^>]*type=["']application\/json|sourceMappingURL|-----BEGIN|(?:localhost|127\.0\.0\.1):\d+|\b(?:19|20)\d{2}(?:-\d{2}-\d{2}|Q[1-4])\b/i.test(text))throw Error('Unexpected embedded data or local reference: '+file);
+ if(file.startsWith(prefix) && /data:[^'"]*;base64,|<script[^>]*type=["']application\/json|sourceMappingURL|-----BEGIN|(?:localhost|127\.0\.0\.1):\d+/i.test(text))throw Error('Unexpected embedded data or local reference: '+file);
+ if(file===prefix+'frontend/events.js'){
+  // Only the public, sourced timeline may contain dates. Parse its literal without executing it.
+  const literal=/^export const events = (\[[\s\S]*\]);\s*$/.exec(text);
+  const events=literal && JSON.parse(literal[1]);
+  if(!Array.isArray(events) || !events.length || !events.every(row=>Array.isArray(row) &&
+    (row.length===5 || row.length===6) && row.every(v=>typeof v==='string' && v.trim()) &&
+    /^\d{4}-\d{2}-\d{2}$/.test(row[0]) && /^https:\/\//.test(row[4]))){
+   throw Error('Invalid public timeline: '+file);
+  }
+ }else if(file.startsWith(prefix) && /\b(?:19|20)\d{2}(?:-\d{2}-\d{2}|Q[1-4])\b/i.test(text))throw Error('Unexpected embedded date: '+file);
  if(/ftshare_sk_[A-Za-z0-9_-]{20,}|ghp_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{50,}|-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----/.test(text))throw Error('Credential selected: '+file);
  if(/\/Users\/[a-zA-Z0-9][^\s"']*|\/var\/folders\//.test(text))throw Error('Machine path selected: '+file);
 }

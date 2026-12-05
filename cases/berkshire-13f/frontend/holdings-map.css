@@ -253,7 +253,7 @@
 [data-theme="dark"] .hm-absent{background:#263135}
 [data-theme="dark"] .hm-future{background:var(--surface);box-shadow:inset 0 0 0 1px var(--grid)}
 [data-theme="dark"] #hm-rows::after{border-color:#f4bc70;box-shadow:none}
-[data-theme="dark"] #holdings-map button{background:var(--band);color:var(--ink-1);border-color:var(--border)}
+[data-theme="dark"] #holdings-map button:not(:where(.event-hit)){background:var(--band);color:var(--ink-1);border-color:var(--border)}
 [data-theme="dark"] #holdings-map #hm-play{background:#80c6ac;color:#102b23;border-color:transparent}
 [data-theme="dark"] #holdings-map .hm-mark{color:#d7c8aa;background:transparent;border-left-color:#a98958}
 [data-theme="dark"] #holdings-map .hm-mark[aria-pressed=true],[data-theme="dark"] #hm-events:not(:empty){color:#f5dbac;background:#3b3327;border-color:#bd975b}
