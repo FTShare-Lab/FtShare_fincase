@@ -167,7 +167,7 @@ export async function buildCaseLibrary(output, {
     await mkdir(target, { recursive: true });
     const html = await readFile(join(source, 'index.html'), 'utf8');
     await writeFile(join(target, 'index.html'), addSiteNavigation(html, berkshire.id, cases, berkshire.id));
-    await Promise.all(['case.js', 'holdings-map.css'].map(name =>
+    await Promise.all(['case.js', 'events.js', 'holdings-map.css'].map(name =>
       copyFile(join(source, name), join(target, name))));
   }
   const opinion = cases.find(item => item.id === 'kol-opinion-map');

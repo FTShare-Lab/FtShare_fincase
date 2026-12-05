@@ -129,7 +129,7 @@ test('the official Pages package keeps case pages, the library catalog and the w
   assert.ok(rendered.charts.some(chart => chart.data.series.length));
   await assert.rejects(read('cases/etf-example/unpublished.js'), { code: 'ENOENT' });
   assert.deepEqual((await readdir(join(directory, 'cases/berkshire-13f'))).sort(),
-    ['case.js', 'holdings-map.css', 'index.html']);
+    ['case.js', 'events.js', 'holdings-map.css', 'index.html']);
   const opinion = await read('cases/kol-opinion-map/index.html');
   assert.match(opinion, /<iframe[^>]+sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"/);
   assert.equal(opinion.split('&lt;script&gt;window.BOARD=').length, 2);
